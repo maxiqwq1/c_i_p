@@ -5,28 +5,38 @@ El cálculo mide el daño como área de manchas oscuras (suma de Riemann sobre l
 más oscuros que la luz local, ver vision.py). Con fotos reales de fruta podrida eso no basta:
 el moho blanco o verde, la piel arrugada o el café parejo no son "manchas más oscuras que la luz"
 (con las fotos de prueba de Kaggle, el cálculo solo descartaba el 3 % de las frutas podridas).
-Esta red neuronal, aprendida de fotos reales (dataset de Kaggle "Fruits fresh and rotten for
-classification"; ver entrenar_frescura.py y modelo_frescura.json), sí los reconoce. Por eso el
-estado se decide con las dos cosas (función decidir):
+Esta red neuronal, aprendida de fotos reales de frutas frescas y podridas (datasets de Kaggle y
+Mendeley: ver entrenar_frescura.py, datos_frutas.py y modelo_frescura.json), sí los reconoce.
+Por eso el estado se decide con las dos cosas (función decidir):
 
   P(podrido) ≥ RED_PODRIDO            -> DESCARTE (la red la ve podrida)
   RED_DUDA ≤ P(podrido) < RED_PODRIDO -> REGULAR, o DESCARTE si el daño medido ya lo exige
   P(podrido) < RED_DUDA               -> decide el daño medido, como siempre
                                          (BUENO / REGULAR / DESCARTE, e INMADURO por el color)
 
-- Solo para Manzana roja, Manzana verde, Banano y Naranja (las frutas que vio al entrenar);
-  con las demás frutas decide solo el daño medido.
+- Solo para Manzana roja, Manzana verde, Banano, Naranja, Limón y Mango (las frutas que vio al
+  entrenar); con las demás (la pera) decide solo el daño medido.
 - La red es una MobileNetV2 exportada a ONNX; la ejecuta OpenCV (cv2.dnn), sin PyTorch.
 - Entrada: un cuadrado alrededor del producto (con un margen), tal como lo ve la cámara;
   224 × 224 píxeles normalizados como ImageNet.
-- Salida: 6 probabilidades (softmax). P(podrido) = suma de las 3 clases podridas.
+- Salida: una probabilidad por clase (softmax): fresca o podrida de cada fruta (10 clases).
+  P(podrido) = suma de las clases podridas.
 
 COLORES DE PIEL PODRIDA (piel_podrida): para que el ÁREA dañada también incluya la podredumbre
-que no es oscura, se aprendió de las mismas fotos qué colores aparecen mucho más en la piel
+que no es oscura, se aprendió de fotos qué colores aparecen mucho más en la piel
 podrida que en la sana: r(color) = ln P(color|podrida)/P(color|fresca) (colores_dano.json, ver
-entrenar_colores_dano.py). Un píxel cuenta como podrido si r > umbral, y el umbral depende de lo
-que vio la red (teorema de Bayes): si la ve fresca, solo los colores claramente de podrido; si la
-ve podrida o duda, también los dudosos. vision.detectar_danos suma esos píxeles a las manchas oscuras.
+entrenar_colores_dano.py). Un píxel cuenta como podrido si r > umbral, y eso depende de lo que vio
+la red (teorema de Bayes: lo que ya se sabe de la fruta cambia cuánto pesa el color):
+  - si la ve podrida o duda (P ≥ RED_DUDA): cuentan también los colores dudosos (umbral_podrida);
+  - si la ve fresca: el color NO cuenta, solo las manchas oscuras. Con fotos de celular (FruitNet)
+    una fruta fresca tiene sombras, brillos y tonos que la tabla (aprendida con fotos de estudio)
+    confunde con podrido: así, las frutas frescas mandadas a DESCARTE bajaron de 11.7 % a 4.1 %
+    (fotos de prueba), y las podridas siguen detectadas (98.1 % -> 97.4 %);
+  - sin red neuronal: solo los colores claramente de podrido (umbral_fresca).
+vision.detectar_danos suma esos píxeles a las manchas oscuras.
+Hay tablas para manzana, banano, naranja y limón; no para mango (en su dataset los mangos sanos
+son de otra variedad y madurez que los enfermos: el color separaba la variedad, no lo podrido),
+así que en el mango el daño son las manchas oscuras (sus enfermedades son manchas oscuras).
 """
 import json
 import os
@@ -45,8 +55,9 @@ RED_PODRIDO = 0.5
 RED_DUDA = 0.4
 
 # producto de productos.py -> fruta del dataset
-FRUTA = {"Manzana roja": "apples", "Manzana verde": "apples", "Banano": "banana", "Naranja": "oranges"}
-NOMBRE_FRUTA = {"apples": "manzana", "banana": "banano", "oranges": "naranja"}
+FRUTA = {"Manzana roja": "apples", "Manzana verde": "apples", "Banano": "banana", "Naranja": "oranges",
+         "Limón": "lemon", "Mango": "mango"}
+NOMBRE_FRUTA = {"apples": "manzana", "banana": "banano", "oranges": "naranja", "lemon": "limón", "mango": "mango"}
 
 _red = None          # None = sin cargar; False = no hay modelo
 _info = {}
@@ -75,15 +86,17 @@ def piel_podrida_disponible(producto):
 
 
 def piel_podrida(color_bgr, producto, p_podrido=None):
-    """Píxeles cuyo color es de piel podrida para este producto (True/False por píxel),
-    o None si no hay modelo de colores para él. color_bgr: la imagen con la luz ya corregida.
-    p_podrido: lo que vio la red; si ve la fruta podrida o duda, cuentan también los colores dudosos."""
+    """Píxeles cuyo color es de piel podrida para este producto (True/False por píxel), o None si
+    no se cuenta el color: no hay tabla para él, o la red ve la fruta fresca. color_bgr: la imagen
+    con la luz ya corregida. p_podrido: lo que vio la red (None si no hay red)."""
     t = _tablas_color()
     if not t or FRUTA.get(producto) not in t[1]:
         return None
+    if p_podrido is not None and p_podrido < RED_DUDA:
+        return None                       # la red la ve fresca: solo cuentan las manchas oscuras
     (nl, na, nb), tablas = t
     r, umbral_fresca, umbral_podrida = tablas[FRUTA[producto]]
-    umbral = umbral_podrida if p_podrido is not None and p_podrido >= RED_DUDA else umbral_fresca
+    umbral = umbral_fresca if p_podrido is None else umbral_podrida
     lab = cv2.cvtColor(color_bgr, cv2.COLOR_BGR2Lab)
     i = ((lab[..., 0].astype(np.int32) * nl // 256) * na * nb + (lab[..., 1].astype(np.int32) * na // 256) * nb
          + lab[..., 2].astype(np.int32) * nb // 256)
@@ -103,8 +116,18 @@ def disponible():
     return _red is not False
 
 
+def frutas_red():
+    """Frutas que conoce el modelo cargado (según sus clases), en el orden de NOMBRE_FRUTA."""
+    if not disponible():
+        return []
+    conoce = {c.replace("fresh", "").replace("rotten", "") for c in _info.get("clases", [])}
+    return [f for f in NOMBRE_FRUTA if f in conoce]
+
+
 def aplica(producto):
-    return producto in FRUTA
+    """¿La red sirve para este producto? Si no hay modelo, se responde por FRUTA (decidir explica
+    que la red no está disponible)."""
+    return producto in FRUTA and (not disponible() or FRUTA[producto] in frutas_red())
 
 
 def recorte(imagen, contorno, margen=0.08):
@@ -171,8 +194,9 @@ def decidir(estado_calculo, red, dano_pct, producto):
     if red is None:
         if aplica(producto):
             return estado_calculo, f"Decide el daño medido ({dano_pct:.1f} %): la red neuronal no está disponible."
-        return estado_calculo, (f"Decide el daño medido ({dano_pct:.1f} %): la red neuronal solo conoce "
-                                f"manzana, banano y naranja.")
+        nombres = [NOMBRE_FRUTA[f] for f in frutas_red()]
+        conoce = ", ".join(nombres[:-1]) + " y " + nombres[-1] if len(nombres) > 1 else "".join(nombres)
+        return estado_calculo, f"Decide el daño medido ({dano_pct:.1f} %): la red neuronal solo conoce {conoce}."
     P = red["podrido"]
     if P >= RED_PODRIDO:
         return "DESCARTE", f"La red neuronal la ve podrida ({100 * P:.0f} %)."

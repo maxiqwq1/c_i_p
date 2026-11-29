@@ -570,9 +570,9 @@
       <article><h3>3. Volumen por discos</h3><p class="f">V = π ∫ₐᵇ r(x)² dx,  r = (f − g) / 2</p><p>Al girar la silueta alrededor del eje se forma el sólido; cada rectángulo se vuelve un disco de volumen π r² Δx.</p></article>
       <article><h3>4. Productos curvos (banano)</h3><p class="f">L = ∫ √(1 + c′(x)²) dx,  V = π ∫ r⊥(s)² ds</p><p>El eje es la línea media c(x) = (f + g)/2; el largo es su longitud de arco y los discos van perpendiculares a la curva.</p></article>
       <article><h3>5. De píxeles a centímetros</h3><p class="f">cm = px/k,  cm² = px²/k²,  cm³ = px³/k³</p><p>k son los píxeles por centímetro, que se obtienen al calibrar con una tarjeta de 8.56 cm.</p></article>
-      <article><h3>6. Daño y madurez</h3><p class="f">A_daño ≈ Σ ΔA</p><p>El daño suma los píxeles mucho más oscuros que la luz local y, en manzana, banano y naranja, los de color de piel podrida (café claro, moho), aprendido de fotos reales. La madurez mide el color de la piel.</p></article>
+      <article><h3>6. Daño y madurez</h3><p class="f">A_daño ≈ Σ ΔA</p><p>El daño suma los píxeles mucho más oscuros que la luz local y, en manzana, banano, naranja y limón, cuando la red neuronal la ve podrida o duda, también los de color de piel podrida (café claro, moho), aprendidos de fotos reales. La madurez mide el color de la piel.</p></article>
       <article><h3>7. ¿Qué producto es?</h3><p>Cada fruta tiene su combinación de colores. Se miden los colores de la piel, la forma y el tamaño y se comparan con las fotos de frutas de la <button class="enlace" data-ver-tabla>tabla de colores</button> y con el perfil de cada producto. Sus propios ejemplos (Enseñar) tienen prioridad.</p></article>
-      <article><h3>8. Red neuronal + daño</h3><p class="f">P(podrido) = Σ softmax(z)ᵢ  (clases podridas)</p><p>En manzana, banano y naranja, una red neuronal (MobileNetV2) entrenada con fotos reales de Kaggle calcula la probabilidad de que la fruta esté podrida: si es de 50 % o más, DESCARTE; entre 40 y 50 %, REGULAR; si la ve fresca, decide el daño medido. Así se detectan el moho y la piel arrugada, que no son manchas oscuras.</p></article>
+      <article><h3>8. Red neuronal + daño</h3><p class="f">P(podrido) = Σ softmax(z)ᵢ  (clases podridas)</p><p>En manzana, banano, naranja, limón y mango, una red neuronal (MobileNetV2) entrenada con fotos reales de frutas frescas y podridas calcula la probabilidad de que la fruta esté podrida: si es de 50 % o más, DESCARTE; entre 40 y 50 %, REGULAR; si la ve fresca, decide el daño medido. Así se detectan el moho y la piel arrugada, que no son manchas oscuras.</p></article>
     </div>
   </div>
 </dialog>
@@ -900,7 +900,7 @@ function pintarEstado(estado) {
 }
 
 /**
- * Cómo se decidió el estado: la red neuronal (manzana, banano y naranja) junto con el daño medido.
+ * Cómo se decidió el estado: la red neuronal (manzana, banano, naranja, limón y mango) junto con el daño medido.
  * Podrido (P ≥ umbral alto) => DESCARTE; dudoso => al menos REGULAR; fresco => decide el daño.
  * d: respuesta del servidor; s: valores estables que se muestran (en cámara, el estado más repetido).
  */
@@ -965,7 +965,7 @@ function mostrar(d) {
   $("v_vol").textContent = fmt(s.volumen_cm3, 0) + " cm³";
   $("v_dim").textContent = `${fmt(s.largo_cm, 1)} × ${fmt(s.diametro_cm, 1)} cm`;
   $("v_dano").textContent = fmt(s.dano_pct, 1) + " %";
-  // qué parte es piel con color de podrido (manzana, banano y naranja) y qué parte manchas oscuras
+  // qué parte es piel con color de podrido (manzana, banano, naranja y limón) y qué parte manchas oscuras
   $("v_dano_det").textContent = r.dano_color_pct == null ? "manchas oscuras" :
     `color de podrido ${fmt(r.dano_color_pct, 1)} % · manchas oscuras ${fmt(Math.max(0, r.dano_pct - r.dano_color_pct), 1)} %`;
   $("v_mad").textContent = s.madurez_pct == null ? "no aplica" : fmt(s.madurez_pct, 0) + " %";

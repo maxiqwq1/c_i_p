@@ -17,7 +17,7 @@ La cámara observa la fruta y el programa calcula:
 | Área dañada | Suma doble de Riemann (cada píxel = (1/k)² cm²) | A_daño ≈ Σ ΔA |
 | Comprobación de área y volumen | Teorema de Fubini (el orden de integración no cambia el resultado) | ∬_R F dA = ∫[∫F dy]dx = ∫[∫F dx]dy |
 
-Con eso clasifica el producto como **BUENO / REGULAR / INMADURO / DESCARTE** y asigna un calibre. En manzana, banano y naranja, una **red neuronal** entrenada con fotos reales decide el estado junto con el daño medido (ver *El estado: red neuronal + daño medido*).
+Con eso clasifica el producto como **BUENO / REGULAR / INMADURO / DESCARTE** y asigna un calibre. En manzana, banano, naranja, limón y mango, una **red neuronal** entrenada con fotos reales decide el estado junto con el daño medido (ver *El estado: red neuronal + daño medido*).
 
 **Productos incluidos** (`productos.py`): **solo frutas** de la **tabla de colores** (ver abajo). Las verduras de la tabla, el tomate y el aguacate se quitaron.
 - Frutas: naranja, limón (amarillo o lima verde), manzana roja, manzana verde/amarilla, mango, **banano** y **pera**.
@@ -101,22 +101,9 @@ Resultados: las 7 fotos de la tabla se reconocen todas, también borrosas, oscur
 Prueba con frutas sintéticas (18 tipos de fruta × 4 escenas de luz/fondo, calibrado y sin calibrar, incluidas la pera y frutas que no se usaron para ajustar): acierta el 100 % (288/288). Con luz cálida sobre madera (el color no se puede corregir) acierta el 87.5 % —confunde la manzana amarilla con la roja y la lima con la manzana verde— y el 100 % tras enseñar ejemplos. La versión de reconocimiento original acertaba el 53 % en las frutas (confundía siempre la manzana verde con limón).
 
 ## El estado: red neuronal + daño medido
-El daño se mide con cálculo integral: el área dañada es una suma doble de Riemann sobre los píxeles dañados. Al principio solo contaban las **manchas oscuras**, y con fotos reales de fruta podrida eso no basta: el **moho blanco o verde**, la **piel arrugada** o el **café claro o parejo** no son "manchas más oscuras que la luz". Con 758 fotos de prueba de fruta real, una manzana podrida daba en promedio 0.5 % de daño, y decidir solo con el daño mandaba a DESCARTE apenas el **3.5 %** de las frutas podridas (la mayoría salían BUENO o INMADURO). Por eso se hicieron dos cosas: el área dañada ahora también cuenta la **piel con color de podrido**, y una **red neuronal** decide el estado junto con el daño.
+El daño se mide con cálculo integral: el área dañada es una suma doble de Riemann sobre los píxeles dañados. Al principio solo contaban las **manchas oscuras**, y con fotos reales de fruta podrida eso no basta: el **moho blanco o verde**, la **piel arrugada** o el **café claro o parejo** no son "manchas más oscuras que la luz". Con fotos de prueba de fruta real, una manzana podrida daba en promedio 0.5 % de daño, y decidir solo con el daño mandaba a DESCARTE apenas el **3.5 %** de las frutas podridas (la mayoría salían BUENO o INMADURO). Por eso se hicieron dos cosas: el área dañada también cuenta la **piel con color de podrido**, y una **red neuronal** decide el estado junto con el daño.
 
-**El área dañada: manchas oscuras + color de podrido.** En manzana, banano y naranja, se aprendió de las fotos de Kaggle qué colores aparecen mucho más en la piel podrida que en la sana (`entrenar_colores_dano.py` → `colores_dano.json`): para cada color de la piel (espacio Lab, 8 × 32 × 32 casillas) se calcula la razón r = ln( P(color | fruta podrida) / P(color | fruta fresca) ). Un píxel es "color de podrido" si r supera un umbral, y el umbral sale del **teorema de Bayes**: si la red ve la fruta fresca, solo cuentan los colores claramente de podrido (umbral elegido con validación para que casi ninguna fruta fresca llegue a 5 % de daño); si la ve podrida o duda, también los dudosos (umbral 1.2, elegido mirando fotos de prueba). La página muestra el daño separado en "color de podrido" y "manchas oscuras".
-
-| Fotos de prueba (758 casos) | Daño típico antes | Daño típico ahora |
-|---|---|---|
-| Manzanas podridas | 0.5 % | **33 %** |
-| Bananos podridos | 5.8 % | **59 %** |
-| Naranjas podridas | 0 % | **15 %** |
-| Frutas frescas | 0-0.1 % | 0-0.2 % (3 % de las manzanas y naranjas frescas llega a 5 %) |
-
-Con el área nueva, decidir *solo con el daño* ya manda a DESCARTE el 74.6 % de las frutas podridas (antes 3.5 %) sin descartar ninguna fresca. Una manzana con media piel café y agrietada pasó de 2 % a 46 % de daño.
-
-**La red neuronal decide junto con el daño.**
-
-En **manzana, banano y naranja**, una **red neuronal** que aprendió de fotos reales calcula la probabilidad de que la fruta esté podrida, P(podrido), y el estado se decide con las dos cosas:
+**La red neuronal decide junto con el daño.** En **manzana, banano, naranja, limón y mango**, una **red neuronal** que aprendió de fotos reales calcula la probabilidad de que la fruta esté podrida, P(podrido), y el estado se decide con las dos cosas:
 
 | Lo que ve la red | Estado |
 |---|---|
@@ -124,32 +111,50 @@ En **manzana, banano y naranja**, una **red neuronal** que aprendió de fotos re
 | 40 % ≤ P(podrido) < 50 % (duda) | **REGULAR** (o DESCARTE si el daño medido ya lo exige) |
 | P(podrido) < 40 % (la ve fresca) | decide el **daño medido**, como siempre: BUENO, REGULAR o DESCARTE (e INMADURO por el color) |
 
-Los dos umbrales se eligieron con las fotos de **validación** y se midieron con las de **prueba**. La página, la lámina y el CSV muestran también el estado que daría *solo el daño* y el motivo de la decisión. Con las demás frutas (limón, mango, pera), que la red no conoce, decide solo el daño medido.
+Los dos umbrales se eligieron con las fotos de **validación** (con las 5 frutas siguen siendo los mejores) y se midieron con las de **prueba**. La página, la lámina y el CSV muestran también el estado que daría *solo el daño* y el motivo de la decisión. Con la pera, que la red no conoce, decide solo el daño medido.
 
-Resultados con fotos reales que la red nunca vio (227 fotos de prueba, cada una sobre su fondo original, gris, madera y oscuro; 758 casos):
+**El área dañada: manchas oscuras + color de podrido.** Para manzana, banano, naranja y limón se aprendió de fotos qué colores aparecen mucho más en la piel podrida que en la sana (`entrenar_colores_dano.py` → `colores_dano.json`): para cada color de la piel (espacio Lab, 8 × 32 × 32 casillas) se calcula la razón r = ln( P(color | fruta podrida) / P(color | fruta fresca) ). Un píxel es "color de podrido" si r > 1.2, y que cuente depende de lo que vio la red (**teorema de Bayes**: lo que ya se sabe de la fruta cambia cuánto pesa el color):
+- si la red la ve **podrida o duda**, esos colores se suman a las manchas oscuras;
+- si la ve **fresca**, el color **no cuenta** (solo las manchas oscuras): en fotos de celular, la sombra de la parte de abajo, los brillos o la mano se parecen a los colores de podrido aprendidos con fotos de estudio. Con las fotos de prueba, las frutas frescas mandadas por error a DESCARTE bajaron del 11.7 % al 4.1 %, y las podridas siguen detectadas (98.1 % → 97.4 %).
 
-| Cómo se decide | Acierto (descartar o no) | Podridas → DESCARTE | Frescas → DESCARTE (error) |
-|---|---|---|---|
-| Solo el daño (solo manchas oscuras, como antes) | 45.5 % | 3.5 % | 0 % |
-| Solo el daño (manchas oscuras + color de podrido) | 85.6 % | 74.6 % | 0 % |
-| **Red neuronal + daño** | **98.4 %** | **98.8 %** | **2.1 %** |
+La página muestra el daño separado en "color de podrido" y "manchas oscuras". En fotos de prueba de Kaggle, el daño típico de una fruta podrida pasó de 0.5 % a 33 % (manzana), de 5.8 % a 59 % (banano) y de 0 % a 15 % (naranja). Dos ajustes salieron de mirar los datos:
+- **Limón**: en su dataset los limones malos además son más maduros (amarillo más intenso), y la tabla marcaba como "podrido" el amarillo vivo de un limón sano. Por eso en el limón solo cuentan los colores **más apagados que la piel sana** (una mancha de podrido o moho es café o gris): un limón malo da en mediana 4.4 % de piel con color de podrido y uno bueno 0.3 %.
+- **Mango**: no tiene tabla de colores. En su dataset los mangos sanos son de otra variedad y madurez (verdes o rojos) que los enfermos (amarillos maduros), así que el color separaba la variedad, no lo podrido: un mango maduro sano habría salido con más de la mitad "podrida". En el mango el área dañada son solo las manchas oscuras (sus enfermedades son manchas oscuras), y el estado lo decide sobre todo la red.
 
-Por fondo, con red + daño: original 99.0 %, gris 98.4 %, madera 97.8 %, oscuro 98.4 %. Con baja resolución, ruido o luz cálida, fría u oscura (como una cámara web), la red acierta fresco/podrido entre el 98.2 y el 99.6 %. Las 7 fotos reales de la tabla de colores (frescas) siguen en BUENO.
+**Resultados.** Fotos de prueba que la red nunca vio: 1 824 fotos (206 de Kaggle, 1 184 de FruitNet, 310 limones y 124 mangos), 2 257 casos: los limones y mangos, fotografiados de cerca, se pegaron con su silueta sobre una mesa gris y una de madera, con margen, para que el detector de la página los encuentre como con la cámara. Cada caso pasa por la página completa (detección, daño, red y decisión). *Antes* es la versión anterior (red de manzana, banano y naranja con fotos de Kaggle; limón y mango solo con el daño):
+
+| Fruta (casos) | Acierto antes | **Acierto ahora** | Podridas → DESCARTE (antes → ahora) | Frescas → DESCARTE, error (antes → ahora) |
+|---|---|---|---|---|
+| Manzana (385) | 80.0 % | **96.1 %** | 92.1 % → 97.4 % | 31.8 % → 5.1 % |
+| Banano (309) | 79.0 % | **96.1 %** | 96.6 % → 99.3 % | 36.6 % → 6.7 % |
+| Naranja (403) | 78.9 % | **93.3 %** | 93.1 % → 94.1 % | 35.7 % → 7.5 % |
+| Limón (913) | 54.1 % | **98.1 %** | 3.9 % → 98.2 % | 0 % → 1.9 % |
+| Mango (247) | 25.1 % | **98.4 %** | 1.1 % → 97.9 % | 0 % → 0 % |
+| **Todas (2 257)** | 63.2 % | **96.7 %** | 45.1 % → 97.4 % | 17.6 % → 4.1 % |
+
+(Acierto = descartar las podridas y no descartar las frescas.) Con las fotos de estudio de Kaggle el acierto se mantiene (99.0 % → 98.5 %); la mejora en manzana, banano y naranja está en las fotos de celular de FruitNet (en la mano, sobre el piso, con sombras), donde la red anterior se equivocaba mucho: sola, acertaba fresco/podrido el 77.5 % de las manzanas, el 77.1 % de los bananos y el 87.4 % de las naranjas; la nueva, el 96.7 %, el 95.6 % y el 94.1 %. Las 7 fotos de la tabla de colores (frescas) siguen en BUENO.
 
 **La red**
-- **Datos**: el dataset de Kaggle *Fruits fresh and rotten for classification* (`sriramr/fruits-fresh-and-rotten-for-classification`): 6 clases (manzana, banano y naranja, frescas y podridas).
-- **Red**: MobileNetV2 preentrenada con ImageNet, con la última capa cambiada a 6 salidas (transferencia de aprendizaje), entrenada 12 épocas. P(podrido) = suma de las probabilidades (softmax) de las 3 clases podridas. Acierta fresco/podrido el 99.1 % de las fotos de prueba.
-- **En la página**: el modelo (`modelo_frescura.onnx`, 9 MB) lo ejecuta OpenCV, sin PyTorch en el servidor, y tarda unos 5-15 ms por cuadro. Recibe un cuadrado alrededor del producto detectado.
-- **Una trampa del dataset**: de sus 13 599 imágenes solo 1 511 son fotos distintas; las demás son copias giradas, espejadas, desplazadas o con ruido, repartidas al azar entre `train` y `test` (1 310 fotos tienen copias en los dos lados). Medir con ese `test` es medir con fotos ya vistas. Aquí se separó **por foto original**: 70 % entrenamiento, 15 % validación y 15 % prueba, sin copias compartidas. (El notebook de Kaggle que usa este dataset, además, planteaba mal la salida —una sola salida sí/no para 6 clases— y acertaba el 14.5 %, menos que al azar).
-- **Otra trampa: el fondo**. En el dataset las frutas frescas casi siempre están sobre fondo blanco, y las podridas muchas veces sobre madera o tela: una red entrenada así aprende "fondo de color = podrido" y se equivoca con una fruta fresca sobre la mesa. Por eso, al entrenar, cada fruta se recorta con el mismo detector de la página y se pega sobre fondos al azar (colores, degradados, rayas tipo madera o tela, texturas de otras fotos, a veces con sombra). Con eso, las frutas frescas mandadas por error a DESCARTE bajaron del 3.3 % al 2.1 %, y sobre madera el acierto subió del 96.7 % al 97.8 %.
+- **Datos** (4 datasets; las fotos no se suben al repositorio, solo el modelo entrenado):
 
-Para volver a entrenar (unos 8 minutos con una tarjeta NVIDIA RTX 2080 Ti):
+  | Dataset | Frutas | Fotos | Cómo son |
+  |---|---|---|---|
+  | *Fruits fresh and rotten for classification* (Kaggle `sriramr/fruits-fresh-and-rotten-for-classification`; licencia desconocida) | manzana, banano, naranja | 1 511 distintas | de estudio o internet |
+  | *FruitNet: Indian fruits dataset with quality* (Meshram y Patil, 2022; Kaggle `shashwatwork/fruitnet-indian-fruits-dataset-with-quality`; CC BY-SA 4.0) | manzana, banano, naranja, lima (limón verde) | 9 044 | con celular, en la mano o sobre el piso |
+  | *Lemon Quality Dataset* (Kaggle `yusufemir/lemon-quality-dataset`; CC0) | limón amarillo | 2 076 (y 452 del fondo vacío) | sobre cemento |
+  | *MangoFruitDDS* (Faye, Diop, Mbaye, Diedhiou y Dione, 2023, Mendeley Data, doi:10.17632/jvszp9cbpw.3; Kaggle `warcoder/mangofruitdds`) | mango sano y con alternaria, antracnosis, moho negro o pudrición del pedúnculo | 838 | con el fondo quitado |
+- **Red**: MobileNetV2 preentrenada con ImageNet, con la última capa cambiada a **10 salidas** (fresca o podrida de cada una de las 5 frutas; transferencia de aprendizaje), entrenada 12 épocas. P(podrido) = suma de las probabilidades (softmax) de las 5 clases podridas. Acierta fresco/podrido el **100 %** de las fotos de prueba de Kaggle (la anterior, 99.1 %), el 97.9 % de las de FruitNet, el 99.4 % de los limones y el 100 % de los mangos, y reconoce la fruta el 99.5 % de las veces. Hay pocos mangos sanos (144 para entrenar): al entrenar, cada clase sale con probabilidad proporcional a la raíz de su número de fotos.
+- **En la página**: el modelo (`modelo_frescura.onnx`, 9 MB) lo ejecuta OpenCV, sin PyTorch en el servidor, y tarda unos 5-15 ms por cuadro. Recibe un cuadrado alrededor del producto detectado. Solo se usa con las frutas que conoce (manzana roja o verde, banano, naranja, limón y mango).
+- **Trampa 1: fotos repetidas.** En el dataset de Kaggle, de sus 13 599 imágenes solo 1 511 son fotos distintas; las demás son copias giradas, espejadas, desplazadas o con ruido, repartidas al azar entre `train` y `test`. En FruitNet hay ráfagas (fotos seguidas de la misma fruta) y en los otros, la misma fruta fotografiada otra vez. Medir con fotos ya vistas no vale: las copias van con su original, y las fotos casi iguales (según una red de ImageNet, o tomadas con segundos de diferencia) se juntan en grupos; cada grupo va entero a 70 % entrenamiento, 15 % validación o 15 % prueba (`datos_frutas.py`). La división de Kaggle es la misma de antes, para poder comparar.
+- **Trampa 2: el fondo.** En Kaggle las frutas frescas casi siempre están sobre fondo blanco y las podridas muchas veces sobre madera o tela; en MangoFruitDDS los mangos sanos son fotos de catálogo sobre blanco y los enfermos están sobre cajas. Una red entrenada así aprende "fondo de color = podrido". Por eso, al entrenar, la fruta se recorta con su silueta (el detector de la página; en los limones sobre cemento, GrabCut; en los mangos, la versión sin fondo) y se pega sobre fondos al azar (colores, degradados, rayas tipo madera o tela, texturas de fotos reales como el cemento o los pisos de FruitNet, a veces con sombra).
+
+Para volver a entrenar (unos 20 minutos con una tarjeta NVIDIA RTX 2080 Ti):
 ```
 pip install -r requirements-entrenamiento.txt
-python entrenar_frescura.py "C:\ruta\del\dataset\dataset"
-python entrenar_colores_dano.py "C:\ruta\del\dataset\dataset"
+python entrenar_frescura.py "C:\ruta\del\dataset\dataset" --otros "C:\ruta\de\los\otros"
+python entrenar_colores_dano.py "C:\ruta\del\dataset\dataset" --otros "C:\ruta\de\los\otros"
 ```
-La ruta es la carpeta que tiene `train` y `test`. Si el entrenamiento se corta al final, `python entrenar_frescura.py "C:\ruta..." --solo-evaluar` termina con el mejor punto guardado. Las fotos del dataset no se suben al repositorio (en Kaggle su licencia figura como desconocida): solo el modelo entrenado. `modelo_frescura.json` y `colores_dano.json` guardan los resultados de la prueba. `entrenar_colores_dano.py` no necesita PyTorch (tarda menos de un minuto).
+La primera ruta es la carpeta del dataset de Kaggle que tiene `train` y `test`; `--otros` es una carpeta donde estén descomprimidos FruitNet, Lemon Quality Dataset y MangoFruitDDS (se buscan solos). Sin `--otros` la red aprende solo manzana, banano y naranja. Si el entrenamiento se corta al final, `--solo-evaluar` termina con el mejor punto guardado. `modelo_frescura.json` y `colores_dano.json` guardan los resultados de la prueba. `entrenar_colores_dano.py` no necesita PyTorch.
 
 ## Recomendaciones para la cámara real
 - Un fondo de color **distinto** al producto (mesa, mantel u hoja) y buena luz. Que el producto no toque el borde de la imagen.
@@ -168,8 +173,8 @@ Edite `productos.py` y agregue una ficha antes de *Genérico* (color de madurez,
 
 ## Limitaciones (para mencionar en el informe)
 - El método de discos supone secciones **circulares** alrededor del eje (recto o curvo). Funciona bien con las frutas redondas y con el banano (eje curvo). Productos que no son sólidos de revolución (una hoja, un brócoli) o que son huecos (un pimiento) no están incluidos: se medirían como *Genérico*.
-- La **red neuronal** solo decide en manzana, banano y naranja, y actúa cuando el producto se reconoce o se elige a mano. Una fruta muy podrida pierde su color, y el reconocimiento por color puede confundirla con otro producto: en ese caso, elija el producto a mano. Con limón, mango y pera decide solo el daño medido, que no ve el moho ni la piel arrugada. Las fotos del dataset son de internet, casi todas de estudio: con la cámara real puede acertar menos (pruébela con frutas frescas y podridas de verdad).
-- El **color de podrido** se aprendió solo para manzana, banano y naranja. El moho blanco o verde de las naranjas se detecta solo en parte: se parece a los brillos de la luz y a las hojas verdes que aparecen en las fotos de frutas frescas. El área dañada usa la pista de la red (si la ve podrida, cuentan los colores dudosos), así que no es una medida independiente de ella.
+- La **red neuronal** decide en manzana, banano, naranja, limón y mango, y actúa cuando el producto se reconoce o se elige a mano. Una fruta muy podrida pierde su color, y el reconocimiento por color puede confundirla con otro producto: en ese caso, elija el producto a mano. Con la pera decide solo el daño medido, que no ve el moho ni la piel arrugada (no se encontró un dataset con suficientes peras podridas). Las fotos de los datasets no son de su cámara: con la cámara real puede acertar menos (pruébela con frutas frescas y podridas de verdad). Los resultados de limón y mango se midieron con la fruta pegada sobre mesas de prueba, y hay pocos mangos sanos (30 fotos de prueba). Aunque las fotos casi iguales se agrupan, la misma fruta vista por otro lado puede quedar en entrenamiento y en prueba: los porcentajes pueden ser algo optimistas.
+- El **color de podrido** se aprendió para manzana, banano, naranja y limón (no para el mango, ver arriba). El moho blanco o verde de las naranjas se detecta solo en parte: se parece a los brillos de la luz y a las hojas verdes que aparecen en las fotos de frutas frescas. El área dañada usa la pista de la red (el color solo cuenta si la ve podrida o duda), así que no es una medida independiente de ella; en el mango, y en una fruta que la red ve fresca, el área dañada son solo las manchas oscuras.
 - La cámara ve una proyección 2D. La silueta está un poco más cerca de la cámara que la hoja, así que la escala tiene un pequeño error de perspectiva.
 - El reconocimiento usa reglas de color, forma y tamaño más ejemplos (los de la tabla y los que usted enseñe, por vecino más cercano), no una red neuronal (la red neuronal decide fresco / podrido, no qué fruta es). Los pares más difíciles son **lima / manzana verde** (sin calibrar; el tamaño los separa) y, con luz cálida, **manzana amarilla / manzana roja**: calibre, enseñe 2-3 ejemplos de cada uno o elija el producto a mano. Las fotos de la tabla son de estudio: con la cámara real decide sobre todo el perfil de cada producto. Las pruebas son con frutas sintéticas: con frutas reales los porcentajes pueden ser menores.
 - Las pecas de un banano maduro son normales: en el banano solo cuentan como daño las manchas muy oscuras. En las zonas con poca luz el umbral de daño baja con la luz y se ignoran las grietas finas, así que solo cuentan las manchas grandes.
@@ -183,7 +188,7 @@ Edite `productos.py` y agregue una ficha antes de *Genérico* (color de madurez,
 - `productos.py`: fichas de producto (con la paleta de la tabla de colores)
 - `entrenar_tabla.py` → `entrenamiento_tabla.json`: entrenamiento base con las fotos de la tabla
 - `frescura.py`: red neuronal fresco / podrido (ejecuta `modelo_frescura.onnx` con OpenCV) y la decisión del estado junto con el daño
-- `entrenar_colores_dano.py` → `colores_dano.json`: los colores de piel podrida (manzana, banano y naranja) que suma el área dañada
-- `datos_frutas.py`: el dataset de Kaggle para los dos entrenamientos (división por foto original y siluetas)
-- `entrenar_frescura.py` → `modelo_frescura.onnx` + `modelo_frescura.json`: entrenamiento de la red con el dataset de Kaggle (necesita `requirements-entrenamiento.txt`)
+- `entrenar_colores_dano.py` → `colores_dano.json`: los colores de piel podrida (manzana, banano, naranja y limón) que suma el área dañada
+- `datos_frutas.py`: los 4 datasets para los dos entrenamientos (división sin fotos repetidas entre entrenamiento y prueba, y siluetas)
+- `entrenar_frescura.py` → `modelo_frescura.onnx` + `modelo_frescura.json`: entrenamiento de la red con los 4 datasets (necesita `requirements-entrenamiento.txt`)
 - `web/ejemplos/`: la tabla de colores, las fotos recortadas de las 7 frutas y `ejemplos.json`

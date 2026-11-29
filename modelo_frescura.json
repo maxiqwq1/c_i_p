@@ -1,13 +1,17 @@
 {
  "descripcion": "Red fresco/podrido (MobileNetV2, transferencia de aprendizaje, fondos cambiados al entrenar)",
- "dataset": "Fruits fresh and rotten for classification (Kaggle: sriramr/fruits-fresh-and-rotten-for-classification)",
+ "dataset": "Fruits fresh and rotten for classification (Kaggle: sriramr/fruits-fresh-and-rotten-for-classification); FruitNet: Indian fruits dataset with quality (Meshram y Patil; Kaggle: shashwatwork/fruitnet-indian-fruits-dataset-with-quality; CC BY-SA 4.0); Lemon Quality Dataset (Kaggle: yusufemir/lemon-quality-dataset; CC0); MangoFruitDDS (Faye, Diop, Mbaye, Diedhiou y Dione 2023, Mendeley Data, doi:10.17632/jvszp9cbpw.3; Kaggle: warcoder/mangofruitdds)",
  "clases": [
   "freshapples",
   "freshbanana",
   "freshoranges",
+  "freshlemon",
+  "freshmango",
   "rottenapples",
   "rottenbanana",
-  "rottenoranges"
+  "rottenoranges",
+  "rottenlemon",
+  "rottenmango"
  ],
  "entrada": 224,
  "media": [
@@ -25,25 +29,74 @@
   255,
   255
  ],
- "fotos_originales": 1511,
- "division_por_foto_original": {
-  "entrenamiento": 1057,
-  "validacion": 227,
-  "prueba": 227
+ "fotos_originales": {
+  "kaggle": 1511,
+  "fruitnet": 9044,
+  "limones": 2076,
+  "mango": 838
+ },
+ "division": {
+  "entrenamiento": 9614,
+  "validacion": 1967,
+  "prueba": 1888
+ },
+ "entrenamiento_por_clase": {
+  "freshapples": 2273,
+  "freshbanana": 2190,
+  "freshoranges": 2153,
+  "freshlemon": 1630,
+  "freshmango": 144,
+  "rottenapples": 2876,
+  "rottenbanana": 2698,
+  "rottenoranges": 2212,
+  "rottenlemon": 1450,
+  "rottenmango": 444
  },
  "epocas": 12,
  "fondos_cambiados": 0.6,
- "fecha": "2026-11-27",
+ "fecha": "2026-11-29",
  "resultados": {
-  "prueba_originales": {
-   "exactitud_6_clases": 0.9823788546255506,
-   "exactitud_fresco_podrido": 0.9911894273127754,
-   "podridas_detectadas": 0.9922480620155039,
-   "frescas_bien": 0.9897959183673469,
+  "prueba_kaggle": {
+   "exactitud_fresco_podrido": 1.0,
+   "equilibrada": 1.0,
+   "podridas_detectadas": 1.0,
+   "frescas_bien": 1.0,
+   "exactitud_clases": 0.9823788546255506,
+   "fruta_bien": 0.986784140969163,
+   "por_clase": {
+    "freshapples": {
+     "n": 35,
+     "acierto": 1.0
+    },
+    "freshbanana": {
+     "n": 32,
+     "acierto": 1.0
+    },
+    "freshoranges": {
+     "n": 31,
+     "acierto": 1.0
+    },
+    "rottenapples": {
+     "n": 49,
+     "acierto": 1.0
+    },
+    "rottenbanana": {
+     "n": 46,
+     "acierto": 1.0
+    },
+    "rottenoranges": {
+     "n": 34,
+     "acierto": 1.0
+    }
+   },
    "n": 227,
    "matriz": [
     [
      35,
+     0,
+     0,
+     0,
+     0,
      0,
      0,
      0,
@@ -56,51 +109,151 @@
      0,
      0,
      0,
+     0,
+     0,
+     0,
+     0,
      0
     ],
     [
      0,
      0,
-     30,
+     31,
      0,
      0,
-     1
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
     ],
     [
      1,
      0,
      0,
+     0,
+     0,
      48,
+     0,
+     0,
      0,
      0
     ],
     [
+     0,
+     0,
      0,
      0,
      0,
      0,
      46,
+     0,
+     0,
      0
     ],
     [
      0,
      0,
      0,
-     2,
      0,
-     32
+     0,
+     3,
+     0,
+     31,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    ]
   },
-  "prueba_otros_fondos": {
-   "exactitud_6_clases": 0.9779735682819384,
-   "exactitud_fresco_podrido": 0.986784140969163,
-   "podridas_detectadas": 0.9922480620155039,
-   "frescas_bien": 0.9795918367346939,
+  "prueba_kaggle_otros_fondos": {
+   "exactitud_fresco_podrido": 0.9779735682819384,
+   "equilibrada": 0.9768500000000001,
+   "podridas_detectadas": 0.9844961240310077,
+   "frescas_bien": 0.9693877551020408,
+   "exactitud_clases": 0.973568281938326,
+   "fruta_bien": 0.9911894273127754,
+   "por_clase": {
+    "freshapples": {
+     "n": 35,
+     "acierto": 1.0
+    },
+    "freshbanana": {
+     "n": 32,
+     "acierto": 1.0
+    },
+    "freshoranges": {
+     "n": 31,
+     "acierto": 0.9032
+    },
+    "rottenapples": {
+     "n": 49,
+     "acierto": 0.9796
+    },
+    "rottenbanana": {
+     "n": 46,
+     "acierto": 0.9783
+    },
+    "rottenoranges": {
+     "n": 34,
+     "acierto": 1.0
+    }
+   },
    "n": 227,
    "matriz": [
     [
      35,
+     0,
+     0,
+     0,
+     0,
      0,
      0,
      0,
@@ -113,22 +266,70 @@
      0,
      0,
      0,
+     0,
+     0,
+     0,
+     0,
      0
     ],
     [
      0,
      0,
-     29,
+     28,
      0,
      0,
-     2
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
     ],
     [
      1,
      0,
      0,
+     0,
+     0,
      48,
      0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     45,
+     0,
+     0,
      0
     ],
     [
@@ -136,28 +337,80 @@
      0,
      0,
      0,
-     46,
+     0,
+     1,
+     0,
+     33,
+     0,
      0
     ],
     [
      0,
      0,
      0,
-     2,
      0,
-     32
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
     ]
    ]
   },
-  "prueba_con_copias": {
-   "exactitud_6_clases": 0.9833578071463533,
-   "exactitud_fresco_podrido": 0.990699951052374,
-   "podridas_detectadas": 0.9913867355727821,
-   "frescas_bien": 0.9897959183673469,
+  "prueba_kaggle_con_copias": {
+   "exactitud_fresco_podrido": 0.9946157611355849,
+   "equilibrada": 0.9951666666666666,
+   "podridas_detectadas": 0.9905254091300603,
+   "frescas_bien": 1.0,
+   "exactitud_clases": 0.9853157121879589,
+   "fruta_bien": 0.9921683798335781,
+   "por_clase": {
+    "freshapples": {
+     "n": 315,
+     "acierto": 1.0
+    },
+    "freshbanana": {
+     "n": 288,
+     "acierto": 1.0
+    },
+    "freshoranges": {
+     "n": 279,
+     "acierto": 1.0
+    },
+    "rottenapples": {
+     "n": 441,
+     "acierto": 0.9841
+    },
+    "rottenbanana": {
+     "n": 414,
+     "acierto": 1.0
+    },
+    "rottenoranges": {
+     "n": 306,
+     "acierto": 0.9869
+    }
+   },
    "n": 2043,
    "matriz": [
     [
      315,
+     0,
+     0,
+     0,
+     0,
      0,
      0,
      0,
@@ -170,60 +423,7 @@
      0,
      0,
      0,
-     0
-    ],
-    [
      0,
-     0,
-     270,
-     0,
-     0,
-     9
-    ],
-    [
-     8,
-     0,
-     0,
-     433,
-     0,
-     0
-    ],
-    [
-     0,
-     0,
-     0,
-     0,
-     414,
-     0
-    ],
-    [
-     0,
-     0,
-     3,
-     14,
-     0,
-     289
-    ]
-   ]
-  },
-  "validacion": {
-   "exactitud_6_clases": 0.9936368086147822,
-   "exactitud_fresco_podrido": 0.9946157611355849,
-   "podridas_detectadas": 0.9913194444444444,
-   "frescas_bien": 0.9988776655443322,
-   "n": 2043,
-   "matriz": [
-    [
-     314,
-     0,
-     0,
-     1,
-     0,
-     0
-    ],
-    [
-     0,
-     297,
      0,
      0,
      0,
@@ -235,31 +435,997 @@
      279,
      0,
      0,
-     0
-    ],
-    [
-     9,
      0,
      0,
-     432,
+     0,
      0,
      0
     ],
     [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     8,
+     0,
+     0,
+     0,
+     0,
+     433,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
      0,
      0,
      0,
      0,
      414,
+     0,
+     0,
      0
     ],
     [
      0,
      0,
-     1,
+     6,
+     0,
+     0,
+     16,
+     0,
+     284,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "prueba_fruitnet": {
+   "exactitud_fresco_podrido": 0.9788101059494703,
+   "equilibrada": 0.9805875,
+   "podridas_detectadas": 0.9965694682675815,
+   "frescas_bien": 0.9627329192546584,
+   "exactitud_clases": 0.9747351263243684,
+   "fruta_bien": 0.9951100244498777,
+   "por_clase": {
+    "freshapples": {
+     "n": 172,
+     "acierto": 0.9593
+    },
+    "freshbanana": {
+     "n": 156,
+     "acierto": 0.9808
+    },
+    "freshoranges": {
+     "n": 172,
+     "acierto": 0.9302
+    },
+    "freshlemon": {
+     "n": 144,
+     "acierto": 0.9861
+    },
+    "rottenapples": {
+     "n": 142,
+     "acierto": 1.0
+    },
+    "rottenbanana": {
+     "n": 115,
+     "acierto": 1.0
+    },
+    "rottenoranges": {
+     "n": 171,
+     "acierto": 0.9883
+    },
+    "rottenlemon": {
+     "n": 155,
+     "acierto": 1.0
+    }
+   },
+   "n": 1227,
+   "matriz": [
+    [
+     165,
+     0,
+     0,
+     0,
+     0,
+     7,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     152,
+     0,
+     0,
+     0,
+     0,
      2,
      0,
-     294
+     2,
+     0
+    ],
+    [
+     1,
+     0,
+     156,
+     3,
+     0,
+     0,
+     0,
+     12,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     142,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     142,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     115,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     169,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     155,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "prueba_limones": {
+   "exactitud_fresco_podrido": 0.9935483870967742,
+   "equilibrada": 0.99295,
+   "podridas_detectadas": 0.9859154929577465,
+   "frescas_bien": 1.0,
+   "exactitud_clases": 0.9935483870967742,
+   "fruta_bien": 1.0,
+   "por_clase": {
+    "freshlemon": {
+     "n": 168,
+     "acierto": 1.0
+    },
+    "rottenlemon": {
+     "n": 142,
+     "acierto": 0.9859
+    }
+   },
+   "n": 310,
+   "matriz": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     168,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     140,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "prueba_limones_otros_fondos": {
+   "exactitud_fresco_podrido": 0.9903225806451613,
+   "equilibrada": 0.9894499999999999,
+   "podridas_detectadas": 0.9788732394366197,
+   "frescas_bien": 1.0,
+   "exactitud_clases": 0.9903225806451613,
+   "fruta_bien": 1.0,
+   "por_clase": {
+    "freshlemon": {
+     "n": 168,
+     "acierto": 1.0
+    },
+    "rottenlemon": {
+     "n": 142,
+     "acierto": 0.9789
+    }
+   },
+   "n": 310,
+   "matriz": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     168,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     139,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "prueba_mango": {
+   "exactitud_fresco_podrido": 1.0,
+   "equilibrada": 1.0,
+   "podridas_detectadas": 1.0,
+   "frescas_bien": 1.0,
+   "exactitud_clases": 1.0,
+   "fruta_bien": 1.0,
+   "por_clase": {
+    "freshmango": {
+     "n": 30,
+     "acierto": 1.0
+    },
+    "rottenmango": {
+     "n": 94,
+     "acierto": 1.0
+    }
+   },
+   "n": 124,
+   "matriz": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     94
+    ]
+   ]
+  },
+  "prueba_mango_otros_fondos": {
+   "exactitud_fresco_podrido": 1.0,
+   "equilibrada": 1.0,
+   "podridas_detectadas": 1.0,
+   "frescas_bien": 1.0,
+   "exactitud_clases": 1.0,
+   "fruta_bien": 1.0,
+   "por_clase": {
+    "freshmango": {
+     "n": 30,
+     "acierto": 1.0
+    },
+    "rottenmango": {
+     "n": 94,
+     "acierto": 1.0
+    }
+   },
+   "n": 124,
+   "matriz": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     94
+    ]
+   ]
+  },
+  "validacion": {
+   "exactitud_fresco_podrido": 0.9915411049431668,
+   "equilibrada": 0.99379,
+   "podridas_detectadas": 0.9933046389287422,
+   "frescas_bien": 0.9893617021276596,
+   "exactitud_clases": 0.9899550621200106,
+   "fruta_bien": 0.9984139571768438,
+   "por_clase": {
+    "freshapples": {
+     "n": 477,
+     "acierto": 0.9686
+    },
+    "freshbanana": {
+     "n": 441,
+     "acierto": 1.0
+    },
+    "freshoranges": {
+     "n": 466,
+     "acierto": 0.9936
+    },
+    "freshlemon": {
+     "n": 277,
+     "acierto": 1.0
+    },
+    "freshmango": {
+     "n": 31,
+     "acierto": 1.0
+    },
+    "rottenapples": {
+     "n": 625,
+     "acierto": 0.9792
+    },
+    "rottenbanana": {
+     "n": 614,
+     "acierto": 1.0
+    },
+    "rottenoranges": {
+     "n": 468,
+     "acierto": 1.0
+    },
+    "rottenlemon": {
+     "n": 289,
+     "acierto": 0.9965
+    },
+    "rottenmango": {
+     "n": 95,
+     "acierto": 1.0
+    }
+   },
+   "n": 3783,
+   "matriz": [
+    [
+     462,
+     0,
+     0,
+     0,
+     0,
+     15,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     441,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     463,
+     0,
+     0,
+     0,
+     0,
+     3,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     277,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     31,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     13,
+     0,
+     0,
+     0,
+     0,
+     612,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     614,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     467,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     3,
+     284,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     94
     ]
    ]
   }
