@@ -17,7 +17,7 @@ La cámara observa la fruta y el programa calcula:
 | Área dañada | Suma doble de Riemann (cada píxel = (1/k)² cm²) | A_daño ≈ Σ ΔA |
 | Comprobación de área y volumen | Teorema de Fubini (el orden de integración no cambia el resultado) | ∬_R F dA = ∫[∫F dy]dx = ∫[∫F dx]dy |
 
-Con eso clasifica el producto como **BUENO / REGULAR / INMADURO / DESCARTE** y asigna un calibre. En manzana, banano, naranja, limón y mango, una **red neuronal** entrenada con fotos reales decide el estado junto con el daño medido (ver *El estado: red neuronal + daño medido*).
+Con eso clasifica el producto como **BUENO / REGULAR / INMADURO / DESCARTE** y asigna un calibre. En manzana, banano, naranja, limón y mango, una **red neuronal** entrenada con fotos reales decide el estado junto con el daño medido (ver *El estado: red neuronal + daño medido*). Si la fruta está **partida a la mitad**, otra red reconoce la cara del corte (qué fruta es; manzana o pera, también por el **centroide** del corte) y dice si está **mala por dentro** (ver *Fruta partida*).
 
 **Productos incluidos** (`productos.py`): **solo frutas** de la **tabla de colores** (ver abajo). Las verduras de la tabla, el tomate y el aguacate se quitaron.
 - Frutas: naranja, limón (amarillo o lima verde), manzana roja, manzana verde/amarilla, mango, **banano** y **pera**.
@@ -156,6 +156,43 @@ python entrenar_colores_dano.py "C:\ruta\del\dataset\dataset" --otros "C:\ruta\d
 ```
 La primera ruta es la carpeta del dataset de Kaggle que tiene `train` y `test`; `--otros` es una carpeta donde estén descomprimidos FruitNet, Lemon Quality Dataset y MangoFruitDDS (se buscan solos). Sin `--otros` la red aprende solo manzana, banano y naranja. Si el entrenamiento se corta al final, `--solo-evaluar` termina con el mejor punto guardado. `modelo_frescura.json` y `colores_dano.json` guardan los resultados de la prueba. `entrenar_colores_dano.py` no necesita PyTorch.
 
+## Fruta partida: ¿qué fruta es? ¿está mala por dentro?
+Si la fruta se parte a la mitad, la cámara ya no ve la piel sino la **cara del corte**: la carne, el corazón o las semillas y un borde delgado de piel. Todo sigue **igual que con la fruta entera**: el producto es el mismo de la lista (Naranja, Limón, Manzana roja, Manzana verde, Mango, Banano, Pera o Genérico), marcado como *partida*, con los mismos estados BUENO / REGULAR / DESCARTE y la misma forma de decidir (una red neuronal junto con el daño medido). Solo cambia lo que se mira (`corte.py`):
+
+1. **Una segunda red neuronal** (MobileNetV2, como la de fresco/podrido) entrenada con fotos reales de frutas partidas. Dice si la fruta está **partida**, **qué fruta es** y si está **mala por dentro**. Sus 9 clases: no partida, manzana, pera, naranja, limón, mango, banano, otra fruta partida y *mala* (cualquier fruta partida mala por dentro).
+2. **La forma del corte, con cálculo integral**, para la pareja más difícil: manzana o pera. El **centroide** de la sección (el primer momento del área entre curvas dividido por el área):
+
+   x̄ = ∫ₐᵇ x·[f(x) − g(x)] dx / ∫ₐᵇ [f(x) − g(x)] dx
+
+   medido desde el extremo más angosto, como fracción del largo L. Una manzana partida a lo largo es casi simétrica: x̄/L ≈ 0.50. La pera tiene **cuello** y su carne se concentra en la base ancha: x̄/L ≈ 0.55-0.62. También se mide el **cuello** (el ancho a 20 % del largo desde el extremo angosto, entre el ancho máximo): pera ≈ 0.4-0.6, manzana ≈ 0.75-0.9. El centroide y el cuello se suman a lo que ve la red (en log-momios). La manzana se decide **roja o verde** por el color de la piel del borde del corte.
+
+**El estado** (la misma regla de la red fresco/podrido):
+
+| Lo que ve la red | Estado |
+|---|---|
+| P(mala por dentro) ≥ 50 % | **DESCARTE** |
+| 40 % ≤ P(mala) < 50 % | **REGULAR** (o DESCARTE si el daño medido ya lo exige) |
+| P(mala) < 40 % (la ve sana) | manzana y pera: decide el **daño medido por dentro** (≥ 8 % del corte REGULAR, ≥ 20 % DESCARTE); las demás frutas: BUENO |
+
+**El daño por dentro** es la carne café u oscura (podredumbre, golpes, el túnel de un gusano, el corazón podrido), comparada con la carne sana de esa misma fruta y con la luz que le llega. Su área es una suma doble de Riemann, A_daño ≈ Σ ΔA, como porcentaje del área del corte. No cuentan el borde de piel, las semillas ni las estructuras delgadas del corazón y del tallo. Solo decide en manzana y pera, cuya carne es crema y pareja: en cítricos, mango y otras, los gajos, las fibras y el color de la carne lo engañan (con las fotos de prueba, un tercio de esas frutas sanas pasaba de 15 %), así que ahí decide la red.
+
+**Las medidas de la mitad**: el área es la de la cara del corte (una sección transversal) y el volumen es el de la **mitad** del sólido de revolución, V = ½·π∫ₐᵇ r(x)² dx (en el banano, sobre el eje curvo). La lámina dibuja media vuelta del sólido y muestra el centroide y lo que ve la red por dentro. Sobre un fondo claro la carne blanca se confunde con el fondo y solo se ve el borde de piel (a veces punteado) y el corazón: la detección engruesa ese borde, rellena el anillo y lo vuelve a adelgazar, y así sale la cara completa (si no, tomaba solo el corazón).
+
+En la página, **Vista** permite forzar *Fruta entera* o *Fruta partida* (por defecto, automática); en la aplicación de escritorio, la tecla `V`.
+
+**Los datos.** No hay un dataset libre de manzanas y peras partidas, así que se armó uno (`datos_corte.py`): unas 5 900 fotos de licencia libre de **Wikimedia Commons** (National Fruit Collection del Reino Unido, fotos de variedades de Joergens.mi, categorías de frutas partidas) y de **Openverse** (Creative Commons, sobre todo Flickr; sin licencias "sin obras derivadas"). Cada fruta de cada foto se recortó (por color del fondo y con el detector de objetos OWLv2), CLIP sugirió una etiqueta y **todas las frutas partidas se revisaron a ojo** (unos 1 500 recortes; se descartaron rodajas, trozos, platos y dibujos). La fruta mala por dentro real viene de **rodajas de 11 manzanas con pardeamiento interno** (Schut, Trull y Couvée, 2023, Zenodo doi:10.5281/zenodo.8167285, CC BY 4.0) y de unas pocas fotos de internet; al entrenar, además, a las frutas partidas sanas se les **pinta una podredumbre sintética** (manchas cafés irregulares, el corazón podrido, el túnel de un gusano, un golpe) y pasan a ser "mala". Como fruta entera se usaron también FruitNet, el dataset de limones y el de mangos. Las fotos no se suben al repositorio: `corte_etiquetas.json` guarda la etiqueta de cada recorte y `corte_fuentes.json` el autor y la licencia de cada foto.
+
+**Resultados** (fotos que la red nunca vio; división por variedad o por autor): ¿partida o entera? acierta el 98 % (solo el 1.1 % de las frutas enteras se ve como partida); la fruta, el 84-92 % solo con la red. Con la forma del corte, **las 9 peras partidas de prueba y validación salen Pera** (la red sola acertaba la mitad) y las manzanas, el 95-100 %. Pegadas sobre una mesa gris y analizadas como con la cámara, de 62 frutas partidas sanas de fotos reales 59 salen BUENO, 3 REGULAR y ninguna DESCARTE; las 12 manzanas con pardeamiento interno salen DESCARTE. Las 7 fotos de la tabla (enteras) siguen igual. Son pocas fotos de prueba por fruta: los porcentajes son orientativos.
+
+Para volver a entrenar (las fotos se descargan con pausas para no sobrecargar Wikimedia):
+```
+python datos_corte.py recolectar      # lista de fotos (Commons y Openverse)
+python datos_corte.py descargar
+python datos_corte.py recortar        # y "detectar" (OWLv2) y "pre_etiquetar" (CLIP), opcionales
+python datos_corte.py etiquetas       # corte_etiquetas.json y corte_fuentes.json (con la revisión a ojo)
+python entrenar_corte.py              # modelo_corte.onnx + modelo_corte.json (unos 5 minutos con la RTX 2080 Ti)
+```
+
 ## Recomendaciones para la cámara real
 - Un fondo de color **distinto** al producto (mesa, mantel u hoja) y buena luz. Que el producto no toque el borde de la imagen.
 - Calibre la escala una vez: ponga **sola** una tarjeta de color (carnet o tarjeta de crédito, 8.56 cm) frente a la cámara, a la misma distancia que las frutas, y pulse **K**. Se guarda en `calibracion.json`. Si cambia la altura de la cámara, vuelva a calibrar.
@@ -164,7 +201,7 @@ La primera ruta es la carpeta del dataset de Kaggle que tiene `train` y `test`; 
 - Si la detección falla, pulse **M** para ver la máscara y mueva la barra *Sensibilidad* (más alta = detecta productos más pálidos; más baja = ignora más sombras).
 
 ## Teclas
-`0` reconocer automáticamente · `1-9` elegir producto (los primeros 9) · `N`/`P` producto siguiente/anterior · `E` enseñar ejemplo · `A` captura automática · `Z` zoom · `C`/`Espacio` capturar a mano · `K` calibrar · `B` fondo · `D` discos · `M` máscara · `Q`/`Esc` salir
+`0` reconocer automáticamente · `1-9` elegir producto (los primeros 9) · `N`/`P` producto siguiente/anterior · `E` enseñar ejemplo · `A` captura automática · `Z` zoom · `C`/`Espacio` capturar a mano · `K` calibrar · `B` fondo · `D` discos · `M` máscara · `V` vista (automática / entera / partida) · `Q`/`Esc` salir
 
 Cada captura guarda en `capturas/`: la foto, una **lámina con las gráficas de cálculo** (área entre curvas, discos, sólido 3D, convergencia de Riemann y teorema de Fubini) y una fila en `resultados.csv` (se abre con Excel).
 
@@ -179,6 +216,8 @@ Edite `productos.py` y agregue una ficha antes de *Genérico* (color de madurez,
 - El reconocimiento usa reglas de color, forma y tamaño más ejemplos (los de la tabla y los que usted enseñe, por vecino más cercano), no una red neuronal (la red neuronal decide fresco / podrido, no qué fruta es). Los pares más difíciles son **lima / manzana verde** (sin calibrar; el tamaño los separa) y, con luz cálida, **manzana amarilla / manzana roja**: calibre, enseñe 2-3 ejemplos de cada uno o elija el producto a mano. Las fotos de la tabla son de estudio: con la cámara real decide sobre todo el perfil de cada producto. Las pruebas son con frutas sintéticas: con frutas reales los porcentajes pueden ser menores.
 - Las pecas de un banano maduro son normales: en el banano solo cuentan como daño las manchas muy oscuras. En las zonas con poca luz el umbral de daño baja con la luz y se ignoran las grietas finas, así que solo cuentan las manchas grandes.
 
+- **Fruta partida**: hay pocas fotos libres de fruta partida mala por dentro (casi todas de manzana) y de mango y banano partidos (3 de cada uno): para la fruta mala, la red se apoya en las rodajas de Zenodo, en la podredumbre pintada al entrenar y, en manzana y pera, en el daño medido; para el mango y el banano partidos ayuda el reconocimiento por color y forma. Una **pera partida por el ecuador** es redonda como una manzana: la forma no ayuda y la red suele decir manzana. Una manzana o pera recién partida se oxida al aire (café claro y parejo): eso no es podredumbre, pero si pasa mucho tiempo puede contar como daño. Conviene probarla con la fruta real antes de presentarla; si se confunde, elija *Vista: fruta partida* y el producto a mano.
+
 ## Archivos
 - `calculo.py`: las integrales (área, volumen, sumas de Riemann y la comprobación con el teorema de Fubini)
 - `vision.py`: detección automática, reconocimiento, alineación del eje, manchas, madurez y clasificación
@@ -191,4 +230,7 @@ Edite `productos.py` y agregue una ficha antes de *Genérico* (color de madurez,
 - `entrenar_colores_dano.py` → `colores_dano.json`: los colores de piel podrida (manzana, banano, naranja y limón) que suma el área dañada
 - `datos_frutas.py`: los 4 datasets para los dos entrenamientos (división sin fotos repetidas entre entrenamiento y prueba, y siluetas)
 - `entrenar_frescura.py` → `modelo_frescura.onnx` + `modelo_frescura.json`: entrenamiento de la red con los 4 datasets (necesita `requirements-entrenamiento.txt`)
+- `corte.py`: fruta partida: la red (ejecuta `modelo_corte.onnx` con OpenCV), el centroide del corte, el daño por dentro y la decisión del estado
+- `datos_corte.py` → `corte_etiquetas.json` + `corte_fuentes.json`: las fotos de fruta partida (Commons y Openverse), sus recortes y sus etiquetas (revisadas a ojo), con el autor y la licencia de cada foto
+- `entrenar_corte.py` → `modelo_corte.onnx` + `modelo_corte.json`: entrenamiento de la red de la fruta partida (podredumbre sintética, rodajas con pardeamiento interno de Zenodo)
 - `web/ejemplos/`: la tabla de colores, las fotos recortadas de las 7 frutas y `ejemplos.json`

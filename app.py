@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
+import corte
 import reporte
 import vision
 from productos import PRODUCTOS
@@ -54,6 +55,8 @@ def parametros():
         "sensibilidad": int(f.get("sensibilidad", 50)),
         "calibrado": f.get("calibrado") == "1",
         "ejemplos": leer_ejemplos(f.get("ejemplos")),
+        # fruta partida: "auto" (la red decide), "entera" o "partida" (elegido a mano)
+        "vista": f.get("vista") if f.get("vista") in ("entera", "partida") else None,
     }
 
 
@@ -90,7 +93,7 @@ def leer_ejemplos(texto, maximo=300):
 def analizar(p):
     try:
         r = vision.analizar(p["frame"], p["producto"], p["px_por_cm"], p["fondo"], p["sensibilidad"],
-                            p["calibrado"], p["ejemplos"])
+                            p["calibrado"], p["ejemplos"], p["vista"])
     except cv2.error:
         return None
     if r is not None and request.form.get("auto") == "1":
@@ -108,7 +111,10 @@ def numero(v, dec):
 
 def resumen(r):
     red = r.get("frescura") or {}
+    corte_ = r.get("corte")
     return {
+        "partida": bool(corte_),                                     # fruta partida (se ve la cara del corte)
+        "por_dentro": corte.texto(r) if corte_ else None,             # fruta partida: sana o mala por dentro
         "red_veredicto": red.get("veredicto"),                     # lo que ve la red neuronal
         "red_podrido_pct": numero(100 * red["podrido"], 1) if red else None,
         "estado_calculo": r["estado_calculo"], "motivo": r["motivo"],   # estado solo con el daño, y por qué
@@ -181,6 +187,7 @@ def api_analizar():
             "rasgos": r["rasgos"],                                  # la página los guarda al "Enseñar"
             "colores": r["colores"],                                # colores medidos (para compararlos con la tabla)
             "frescura": r["frescura"],                              # lo que ve la red neuronal (o None)
+            "corte": r.get("corte"),                                # fruta partida: red, fruta y forma (o None)
         })
     return jsonify(salida)
 

@@ -36,6 +36,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import corte
 import frescura
 import reporte
 import vision
@@ -257,25 +258,29 @@ def panel(H, r, suav, producto_fijo, seg, px_por_cm, calibrado, fondo_activo, au
         i, v = seg.producto_estable()
         titulo = PRODUCTOS[i].nombre if i is not None else ("Reconociendo…" if r is not None else "—")
         sub = f"reconocido automáticamente ({v * 100:.0f} %)" if i is not None else "modo automático"
+    if r is not None and r.get("corte"):
+        titulo += " (partida)"
     textos = [(titulo, (18, 12), 28, amarillo), (sub, (18, 46), 16, gris)]
     if r is not None:            # por qué: candidatos y método (para revisar confusiones)
         rec = r["reconocimiento"]
         cand = " · ".join(f"{n} {v * 100:.0f}%" for n, v in rec["candidatos"][:2])
-        metodo = {"ejemplos": "sus ejemplos", "tabla": "tabla de colores"}.get(rec["metodo"], "reglas")
+        metodo = {"ejemplos": "sus ejemplos", "tabla": "tabla de colores",
+                  "corte": "fruta partida: red + centroide"}.get(rec["metodo"], "reglas")
         textos.append((f"Por qué ({metodo}): {cand}", (18, 66), 14, gris))
     y = 90
     if r is None:
         textos.append(("Buscando producto…", (18, y), 19, gris))
     else:
         mad = "no aplica" if suav["madurez_pct"] is None else f"{suav['madurez_pct']:.0f} %"
-        formula = {"curvo": "π∫r²ds", "lamina": "A·e (hoja)"}.get(r.get("metodo_volumen"), "π∫r²dx")
+        formula = {"curvo": "π∫r²ds", "lamina": "A·e (hoja)", "mitad": "½·π∫r²dx (mitad)"}.get(
+            r.get("metodo_volumen"), "π∫r²dx")
         lineas = [
             f"Área  ∫(f−g)dx  = {suav['area_cm2']:.1f} cm²",
             f"Volumen  {formula} = {suav['volumen_cm3']:.0f} cm³",
             (f"Largo (arco) × grosor = {suav['largo_cm']:.1f} × {suav['diametro_cm']:.1f} cm"
              if r.get("metodo_volumen") == "curvo" else
              f"Largo × diámetro = {suav['largo_cm']:.1f} × {suav['diametro_cm']:.1f} cm"),
-            f"Daño = {suav['dano_pct']:.1f} %",
+            f"Daño {'por dentro ' if r.get('corte') else ''}= {suav['dano_pct']:.1f} %",
             f"Madurez = {mad}",
             f"Calibre: {suav['calibre']}",
         ]
@@ -289,6 +294,11 @@ def panel(H, r, suav, producto_fijo, seg, px_por_cm, calibrado, fondo_activo, au
             textos.append(("Red neuronal:", (276, y + 199), 15, gris))
             textos.append((frescura.texto(red), (276, y + 219), 17,
                            {"Podrido": (90, 90, 240), "Dudoso": (60, 190, 240)}.get(red["veredicto"], (110, 210, 120))))
+        if r.get("corte"):               # fruta partida: la red ve si está mala por dentro (ver corte.py)
+            t = corte.texto(r)
+            textos.append(("Fruta partida:", (276, y + 199), 15, gris))
+            textos.append((t.replace("Por dentro: ", "por dentro "), (276, y + 219), 17,
+                           (90, 90, 240) if "mala" in t else (60, 190, 240) if "dudosa" in t else (110, 210, 120)))
     y = 380
     escala = f"Escala: {px_por_cm:.1f} px/cm" + ("" if calibrado else "  (SIN CALIBRAR: K)")
     textos.append((escala, (18, y), 17, gris if calibrado else (60, 120, 255)))
@@ -297,7 +307,7 @@ def panel(H, r, suav, producto_fijo, seg, px_por_cm, calibrado, fondo_activo, au
     if fondo_activo:
         textos.append(("Modo fondo capturado (B para quitar)", (18, y + 48), 17, gris))
     ayuda = ["0 automático · 1-9 / N / P elegir · E enseñar", "C / Espacio  capturar a mano", "K  calibrar con tarjeta",
-             "B  fondo vacío   D  discos   M  máscara", "Q / Esc  salir"]
+             "B  fondo vacío   D  discos   M  máscara", "V  vista: automática / entera / partida", "Q / Esc  salir"]
     for i, t in enumerate(ayuda):
         textos.append((t, (18, H - 26 - (len(ayuda) - i) * 24), 17, gris))
     return escribir(p, textos)
@@ -368,6 +378,7 @@ def main():
     fondo = None
     ver_discos, ver_mascara, auto, zoom = True, False, True, True
     suav, caja, ultimo_r, t_ant = None, None, None, time.monotonic()
+    vista = None                     # fruta partida: None = automática, "entera" o "partida" (tecla V)
     seg = Seguimiento()
     ejemplos = cargar_ejemplos()
 
@@ -392,7 +403,7 @@ def main():
         estable, _ = seg.producto_estable()
         prod = producto_fijo if producto_fijo is not None else (PRODUCTOS[estable] if estable is not None else None)
         try:
-            r = vision.analizar(frame, prod, px_por_cm, fondo, sens, calibrado, ejemplos)
+            r = vision.analizar(frame, prod, px_por_cm, fondo, sens, calibrado, ejemplos, vista)
         except cv2.error:
             r = None
         capturar_ya = False
@@ -464,6 +475,11 @@ def main():
                 guardar_ejemplos(ejemplos)
                 n = sum(e["producto"] == PRODUCTOS.index(producto_fijo) for e in ejemplos)
                 print(f"Ejemplo guardado: {producto_fijo.nombre} ({n}). Para volver al modo automático pulse 0.")
+        elif tecla in (ord("v"), ord("V")):
+            vista = {None: "entera", "entera": "partida", "partida": None}[vista]
+            seg.reiniciar()
+            print("Vista:", {None: "automática (detecta si está partida)", "entera": "fruta entera",
+                             "partida": "fruta partida (por dentro)"}[vista])
         elif tecla in (ord("z"), ord("Z")):
             zoom = not zoom
         elif tecla in (ord("d"), ord("D")):

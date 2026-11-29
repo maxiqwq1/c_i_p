@@ -1,0 +1,328 @@
+{
+ "descripcion": "Red de la fruta partida (MobileNetV2, transferencia de aprendizaje): ¿partida? ¿qué fruta (las del simulador)? ¿sana o mala por dentro?",
+ "datos": "Recortes de fotos de licencia libre de Wikimedia Commons y Openverse (corte_fuentes.json) y fotos de fruta entera (FruitNet, limón, mango); podredumbre sintética al entrenar",
+ "clases": [
+  "no_partida",
+  "manzana",
+  "pera",
+  "naranja",
+  "limon",
+  "mango",
+  "banano",
+  "otra",
+  "mala"
+ ],
+ "entrada": 224,
+ "media": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "desv": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "relleno": [
+  255,
+  255,
+  255
+ ],
+ "division": {
+  "entrenamiento": {
+   "no_partida": 3416,
+   "manzana": 266,
+   "pera": 13,
+   "otra": 30,
+   "naranja": 57,
+   "limon": 31,
+   "mango": 2,
+   "banano": 3,
+   "mala": 45
+  },
+  "validacion": {
+   "no_partida": 725,
+   "manzana": 94,
+   "pera": 7,
+   "naranja": 1,
+   "limon": 2,
+   "otra": 13,
+   "mango": 1,
+   "mala": 10
+  },
+  "prueba": {
+   "no_partida": 711,
+   "manzana": 9,
+   "pera": 7,
+   "limon": 10,
+   "otra": 5,
+   "mala": 3
+  }
+ },
+ "epocas": 10,
+ "fecha": "2026-11-29",
+ "resultados": {
+  "validacion": {
+   "exactitud_9_clases": 0.9648300117233294,
+   "partida_bien": 0.9788980070339977,
+   "enteras_como_partidas": 0.012413793103448275,
+   "partidas_detectadas": 0.9296875,
+   "fruta_bien": 0.923728813559322,
+   "por_fruta": {
+    "manzana": 0.9893617021276596,
+    "pera": 0.5714285714285714,
+    "naranja": 0.0,
+    "limon": 1.0,
+    "mango": 0.0,
+    "banano": null,
+    "otra": 0.7692307692307693
+   },
+   "malas_detectadas": 1.0,
+   "sanas_bien": 1.0,
+   "n": 853,
+   "n_por_clase": {
+    "no_partida": 725,
+    "manzana": 94,
+    "pera": 7,
+    "naranja": 1,
+    "limon": 2,
+    "mango": 1,
+    "banano": 0,
+    "otra": 13,
+    "mala": 10
+   },
+   "matriz": [
+    [
+     717,
+     1,
+     0,
+     0,
+     2,
+     0,
+     0,
+     1,
+     4
+    ],
+    [
+     10,
+     82,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     3,
+     4,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     8,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     10
+    ]
+   ]
+  },
+  "prueba": {
+   "exactitud_9_clases": 0.9718120805369127,
+   "partida_bien": 0.9812080536912752,
+   "enteras_como_partidas": 0.011251758087201125,
+   "partidas_detectadas": 0.8235294117647058,
+   "fruta_bien": 0.8387096774193549,
+   "por_fruta": {
+    "manzana": 1.0,
+    "pera": 0.2857142857142857,
+    "naranja": null,
+    "limon": 1.0,
+    "mango": null,
+    "banano": null,
+    "otra": 1.0
+   },
+   "malas_detectadas": 0.3333333333333333,
+   "sanas_bien": 1.0,
+   "n": 745,
+   "n_por_clase": {
+    "no_partida": 711,
+    "manzana": 9,
+    "pera": 7,
+    "naranja": 0,
+    "limon": 10,
+    "mango": 0,
+    "banano": 0,
+    "otra": 5,
+    "mala": 3
+   },
+   "matriz": [
+    [
+     706,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     9,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0,
+     7,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     2,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ }
+}

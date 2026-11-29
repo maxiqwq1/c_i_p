@@ -443,25 +443,32 @@
         <div class="metrica"><div class="m-et">Área <span class="m-f">∫(f−g)dx</span></div><div id="v_area" class="m-v">—</div></div>
         <div class="metrica"><div class="m-et">Volumen <span id="f_vol" class="m-f">π∫r²dx</span></div><div id="v_vol" class="m-v">—</div></div>
         <div class="metrica ancha"><div class="m-et"><span id="t_dim">Largo × diámetro</span></div><div id="v_dim" class="m-v">—</div></div>
-        <div class="metrica"><div class="m-et">Daño</div><div id="v_dano" class="m-v">—</div><div class="barrita"><i id="barDano" style="background:var(--red)"></i></div><div id="v_dano_det" class="m-det"></div></div>
+        <div class="metrica"><div id="t_dano" class="m-et">Daño</div><div id="v_dano" class="m-v">—</div><div class="barrita"><i id="barDano" style="background:var(--red)"></i></div><div id="v_dano_det" class="m-det"></div></div>
         <div class="metrica"><div class="m-et">Madurez</div><div id="v_mad" class="m-v">—</div><div class="barrita"><i id="barMad" style="background:var(--green)"></i></div></div>
         <div class="metrica ancha"><div class="m-et">Calibre</div><div id="v_cal" class="m-v">—</div></div>
       </div>
 
       <div id="colores" class="colores" hidden>
-        <div class="m-et">Colores de la piel <span class="m-f">medidos · tabla</span></div>
+        <div class="m-et"><span id="colTitulo">Colores de la piel</span> <span id="colSub" class="m-f">medidos · tabla</span></div>
         <div class="colores-fila"><span id="colMedidos" class="barra-colores"></span><span id="colTabla" class="paleta grande"></span></div>
-        <div class="colores-pie"><span id="colTexto"></span><span>paleta de la tabla</span></div>
+        <div class="colores-pie"><span id="colTexto"></span><span id="colPie">paleta de la tabla</span></div>
       </div>
 
       <div id="red" class="colores" hidden>
-        <div class="m-et">Cómo se decidió el estado <span class="m-f">red neuronal + daño</span></div>
-        <div id="redFila" class="red-fila"><b id="redVer">—</b><span class="red-barra" title="Probabilidad de podrido según la red neuronal"><i id="redBar"></i></span></div>
+        <div class="m-et"><span id="redTitulo">Cómo se decidió el estado</span> <span id="redSub" class="m-f">red neuronal + daño</span></div>
+        <div id="redFila" class="red-fila"><b id="redVer">—</b><span id="redBarra" class="red-barra" title="Probabilidad de podrido según la red neuronal"><i id="redBar"></i></span></div>
         <div id="redNota" class="red-nota"></div>
       </div>
 
       <label class="campo">Producto
         <select id="producto"></select>
+      </label>
+      <label class="campo">Vista
+        <select id="vista" title="Si la fruta está partida, se analiza la cara del corte: qué fruta es y si está sana o mala por dentro">
+          <option value="auto">Automática (detecta si está partida)</option>
+          <option value="entera">Fruta entera</option>
+          <option value="partida">Fruta partida (por dentro)</option>
+        </select>
       </label>
 
       <details id="porqueDet" class="plegable porque">
@@ -573,6 +580,7 @@
       <article><h3>6. Daño y madurez</h3><p class="f">A_daño ≈ Σ ΔA</p><p>El daño suma los píxeles mucho más oscuros que la luz local y, en manzana, banano, naranja y limón, cuando la red neuronal la ve podrida o duda, también los de color de piel podrida (café claro, moho), aprendidos de fotos reales. La madurez mide el color de la piel.</p></article>
       <article><h3>7. ¿Qué producto es?</h3><p>Cada fruta tiene su combinación de colores. Se miden los colores de la piel, la forma y el tamaño y se comparan con las fotos de frutas de la <button class="enlace" data-ver-tabla>tabla de colores</button> y con el perfil de cada producto. Sus propios ejemplos (Enseñar) tienen prioridad.</p></article>
       <article><h3>8. Red neuronal + daño</h3><p class="f">P(podrido) = Σ softmax(z)ᵢ  (clases podridas)</p><p>En manzana, banano, naranja, limón y mango, una red neuronal (MobileNetV2) entrenada con fotos reales de frutas frescas y podridas calcula la probabilidad de que la fruta esté podrida: si es de 50 % o más, DESCARTE; entre 40 y 50 %, REGULAR; si la ve fresca, decide el daño medido. Así se detectan el moho y la piel arrugada, que no son manchas oscuras.</p></article>
+      <article><h3>9. Fruta partida: ¿qué fruta es? ¿sana por dentro?</h3><p class="f">x̄ = ∫ₐᵇ x·[f(x) − g(x)] dx / ∫ₐᵇ [f(x) − g(x)] dx</p><p>Si la fruta está partida a la mitad, se ve la cara del corte (una sección transversal). Una segunda red neuronal, entrenada con fotos reales de frutas partidas, dice si está partida, qué fruta es (las mismas de la lista) y si está mala por dentro; el estado se decide igual que con la fruta entera (50 % o más: DESCARTE; 40-50 %: REGULAR; si la ve sana, el daño medido). Entre manzana y pera también decide la forma: el <b>centroide</b> x̄ del corte de una pera queda corrido hacia la base ancha (x̄/L ≈ 0.55-0.62 desde el cuello); el de una manzana, en la mitad (≈ 0.50). Por dentro, el daño es la carne café u oscura (sin las semillas), A_daño ≈ Σ ΔA, y el volumen es el de la mitad: V = ½·π∫r²dx.</p></article>
     </div>
   </div>
 </dialog>
@@ -623,6 +631,7 @@ const st = {
   px: parseFloat(localStorage.px_por_cm) || PX_DEFECTO, calibrado: !!localStorage.px_por_cm,
   escalaFija: null,                 // px/cm supuesta (solo con las fotos de la tabla)
   fondo: null, discos: true, mascara: false, sens: 50, zoom: true, autoCap: true,
+  vista: ["entera", "partida"].includes(localStorage.vista) ? localStorage.vista : "auto",   // fruta partida
   modo: null, stream: null, facing: "environment", suav: null,
   det: null, mascaraImg: null, ultimaDet: 0, caja: null,
   votos: {}, muestras: [], progreso: 0, capturada: null, capturando: false,
@@ -750,6 +759,7 @@ function formulario(blob, extra = {}) {
   fd.append("imagen", blob, "cuadro.jpg");
   if (st.fondo) fd.append("fondo", st.fondo, "fondo.jpg");
   fd.append("producto", productoEnviar()); fd.append("auto", st.producto < 0 ? 1 : 0);
+  fd.append("vista", st.vista);                                        // fruta partida: auto / entera / partida
   fd.append("px_por_cm", st.escalaFija ?? st.px); fd.append("sensibilidad", st.sens);
   fd.append("calibrado", st.escalaFija || st.calibrado ? 1 : 0);       // con calibración el tamaño ayuda a reconocer
   if (st.ejemplos.length) fd.append("ejemplos", JSON.stringify(st.ejemplos));
@@ -906,11 +916,31 @@ function pintarEstado(estado) {
  */
 function pintarRed(d, s) {
   if (!d) { $("red").hidden = true; st.redSuav = null; return; }
-  const f = d.frescura, r = d.resultados;
+  const f = d.frescura, r = d.resultados, c = d.corte;
   $("red").hidden = false;
-  $("redFila").hidden = !f;
+  $("redTitulo").textContent = c ? "Por dentro (fruta partida)" : "Cómo se decidió el estado";
+  $("redSub").textContent = c ? "red neuronal + daño por dentro" : "red neuronal + daño";
+  $("redBarra").title = c ? "Probabilidad de que esté mala por dentro, según la red neuronal"
+                          : "Probabilidad de podrido según la red neuronal";
+  const redCorte = c?.red || null;
+  $("redFila").hidden = c ? !redCorte : !f;
   let extra = "";
-  if (f) {
+  if (c) {
+    // fruta partida: P(mala por dentro) de la red para la fruta que se decidió (manzana o pera)
+    if (redCorte) {
+      const pm = redCorte.mala;
+      const p = st.redSuav = st.modo === "camara" && st.redSuav != null ? 0.3 * pm + 0.7 * st.redSuav : pm;
+      const [duda, alto] = redCorte.umbrales;
+      const zona = p >= alto ? ["Mala", "var(--red)"] : p >= duda ? ["Dudosa", "var(--amber)"] : ["Sana", "var(--green)"];
+      $("redVer").textContent = `${zona[0]} · ${Math.round(100 * (p >= duda ? p : 1 - p))} %`;
+      $("redVer").style.color = zona[1];
+      $("redBar").style.width = Math.round(100 * p) + "%";
+    } else st.redSuav = null;
+    const fr = c.red?.frutas;
+    const NOMBRE = { manzana: "manzana", pera: "pera", naranja: "naranja", limon: "limón", mango: "mango", banano: "banano", otra: "otra fruta" };
+    if (fr) extra += ` La red la ve partida (${Math.round(100 * c.red.partida)} %): ` +
+      Object.entries(fr).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${NOMBRE[k]} ${Math.round(100 * v)} %`).join(" · ") + ".";
+  } else if (f) {
     const p = st.redSuav = st.modo === "camara" && st.redSuav != null ? 0.3 * f.podrido + 0.7 * st.redSuav : f.podrido;
     const [duda, alto] = f.umbrales;
     const zona = p >= alto ? ["Podrido", "var(--red)"] : p >= duda ? ["Dudoso", "var(--amber)"] : ["Fresco", "var(--green)"];
@@ -941,7 +971,7 @@ function mostrar(d) {
   const s = st.suav = st.modo === "camara" ? suavizar(st.suav, r) : { ...r };
   const idEstable = st.producto < 0 ? productoEstable()[0] : -1;
   const prodVisto = idEstable >= 0 ? nombre(idEstable) : r.producto;     // el votado, no el de este cuadro
-  $("prodNombre").textContent = prodVisto;
+  $("prodNombre").textContent = d.corte ? `${prodVisto} (partida)` : prodVisto;
   if (st.producto < 0) {
     const [id] = productoEstable();
     const como = { ejemplos: "Reconocido con sus ejemplos", tabla: "Reconocido con la tabla de colores" };
@@ -950,31 +980,36 @@ function mostrar(d) {
   pintarEstado(s.estado);
   pintarRed(d, s);                 // s: estado y daño estables (los que se muestran)
 
-  const curvo = r.metodo_volumen === "curvo", lamina = r.metodo_volumen === "lamina";
-  $("t_dim").textContent = curvo ? "Largo sobre el arco × grosor" : lamina ? "Largo × ancho de la hoja" : "Largo × diámetro";
-  $("f_vol").textContent = curvo ? "π∫r²ds" : lamina ? "e·A (lámina)" : "π∫r²dx";
+  const curvo = r.metodo_volumen === "curvo", lamina = r.metodo_volumen === "lamina", mitad = r.metodo_volumen === "mitad";
+  $("t_dim").textContent = curvo ? "Largo sobre el arco × grosor" : lamina ? "Largo × ancho de la hoja" : mitad ? "Largo × ancho del corte" : "Largo × diámetro";
+  $("f_vol").textContent = curvo ? "π∫r²ds" : lamina ? "e·A (lámina)" : mitad ? "½·π∫r²dx (la mitad)" : "π∫r²dx";
+  $("t_dano").textContent = mitad ? "Daño por dentro" : "Daño";
 
-  // colores medidos en la piel frente a la paleta de la tabla
+  // colores medidos en la piel frente a la paleta de la tabla (fruta partida: los colores del corte)
   const medidos = d.colores || [], paleta = paletaDe(prodVisto);
   $("colores").hidden = !medidos.length;
   $("colMedidos").innerHTML = medidos.map(c => `<i style="background:${c.hex};width:${c.pct}%" title="${c.hex} · ${fmt(c.pct, 0)} %"></i>`).join("");
   $("colTabla").innerHTML = puntos(paleta);
-  $("colTexto").textContent = "medidos (ancho = % de la piel)";
+  $("colTitulo").textContent = mitad ? "Colores del corte" : "Colores de la piel";
+  $("colSub").textContent = paleta.length ? "medidos · tabla" : "medidos";
+  $("colPie").hidden = !paleta.length;
+  $("colTexto").textContent = mitad ? "medidos (ancho = % del corte)" : "medidos (ancho = % de la piel)";
   $("hudPaleta").innerHTML = puntos(paleta);
   $("v_area").textContent = fmt(s.area_cm2, 1) + " cm²";
   $("v_vol").textContent = fmt(s.volumen_cm3, 0) + " cm³";
   $("v_dim").textContent = `${fmt(s.largo_cm, 1)} × ${fmt(s.diametro_cm, 1)} cm`;
   $("v_dano").textContent = fmt(s.dano_pct, 1) + " %";
   // qué parte es piel con color de podrido (manzana, banano, naranja y limón) y qué parte manchas oscuras
-  $("v_dano_det").textContent = r.dano_color_pct == null ? "manchas oscuras" :
+  $("v_dano_det").textContent = mitad ? `carne café u oscura · ${fmt(r.area_dano_cm2, 2)} cm²` : r.dano_color_pct == null ? "manchas oscuras" :
     `color de podrido ${fmt(r.dano_color_pct, 1)} % · manchas oscuras ${fmt(Math.max(0, r.dano_pct - r.dano_color_pct), 1)} %`;
   $("v_mad").textContent = s.madurez_pct == null ? "no aplica" : fmt(s.madurez_pct, 0) + " %";
   $("v_cal").textContent = s.calibre;
   $("barDano").style.width = Math.min(100, (s.dano_pct || 0) * 4) + "%";
   $("barMad").style.width = (s.madurez_pct ?? 0) + "%";
 
-  // resumen sobre la cámara (visible en el celular sin bajar)
-  $("hudProd").textContent = prodVisto;
+  // resumen sobre la cámara (visible en el celular sin bajar); fruta partida: cómo está por dentro
+  const dentro = { BUENO: "sana por dentro", REGULAR: "revisar por dentro", DESCARTE: "mala por dentro" }[s.estado];
+  $("hudProd").textContent = mitad ? `${prodVisto} partida${dentro ? " · " + dentro : ""}` : prodVisto;
   $("hudArea").textContent = fmt(s.area_cm2, 1) + " cm²";
   $("hudVol").textContent = fmt(s.volumen_cm3, 0) + " cm³";
   $("hudRes").hidden = false;
@@ -983,12 +1018,15 @@ function mostrar(d) {
   const rec = d.reconocimiento || {}, ra = d.rasgos || {};
   const cand = rec.candidatos || [];
   const tipo = ra.alarg < 1.12 ? "redonda" : ra.alarg < 2 ? "alargada" : "muy alargada";
-  const forma = ra.alarg == null ? "" : ` · forma ${tipo}${ra.curvatura >= 0.06 && ra.alarg >= 1.8 ? " y curva" : ""} (${ra.alarg.toFixed(2)})`;
+  const forma = rec.metodo === "corte" ?
+      ` · centroide del corte x̄/L = ${rec.centroide.toFixed(2)} desde el extremo angosto (${rec.centroide >= 0.54 ? "carne corrida hacia la base: pera" : "simétrico: manzana o corte por el ecuador"}) · cuello ${rec.cuello.toFixed(2)}`
+    : ra.alarg == null ? "" : ` · forma ${tipo}${ra.curvatura >= 0.06 && ra.alarg >= 1.8 ? " y curva" : ""} (${ra.alarg.toFixed(2)})`;
   const tam = (st.calibrado || st.escalaFija) && ra.diam_cm ? ` · grosor ${ra.diam_cm.toFixed(1)} cm` : "";
   $("porqueResumen").textContent = cand.length ? `¿Por qué ${cand[0][0]}? · ${Math.round(cand[0][1] * 100)} %` : "¿Por qué este producto?";
   const decidido = {
     ejemplos: "Decidido por sus ejemplos enseñados (el más parecido)",
     tabla: `Se parece mucho a la foto de ${cand[0]?.[0] ?? "—"} de la tabla de colores`,
+    corte: `Fruta partida (la red la ve partida: ${Math.round(100 * (rec.partida || 0))} %). Qué fruta es lo decide la red neuronal (la carne, las semillas y la piel del borde); entre manzana y pera ayuda también la forma del corte`,
   }[rec.metodo] || "Decidido por el perfil de color y forma de cada producto (ajustado con la tabla de colores)";
   $("porque").innerHTML = cand.map(([n, v]) =>
       `<div class="cand"><span>${n}<span class="paleta">${puntos(paletaDe(n))}</span></span><span class="cand-barra"><i style="width:${Math.round(v * 100)}%"></i></span><b>${Math.round(v * 100)} %</b></div>`).join("") +
@@ -1095,7 +1133,7 @@ async function capturar(automatica = false) {
     if (st.laminas.size > 30) { const [vieja] = st.laminas.keys(); URL.revokeObjectURL(st.laminas.get(vieja)); st.laminas.delete(vieja); }
     if (r) { st.historial.push({ fecha: marca, local: true, ...r }); guardarHistorial(); }
     $("ultima").hidden = false; $("ultimaImg").src = url; $("ultima").dataset.fecha = marca;
-    $("ultimaTxt").innerHTML = r ? `<b>${r.producto}</b> · ${r.estado}<br>${fmt(r.area_cm2, 1)} cm² · ${fmt(r.volumen_cm3, 0)} cm³<br>
+    $("ultimaTxt").innerHTML = r ? `<b>${r.producto}${r.partida ? " (partida)" : ""}</b> · ${r.estado}<br>${fmt(r.area_cm2, 1)} cm² · ${fmt(r.volumen_cm3, 0)} cm³<br>
       <span style="color:var(--faint)">${automatica ? "Captura automática" : "Captura manual"} · toque para ver la lámina</span>` : "";
     if (automatica) {
       aviso(r ? `Lámina guardada: ${r.producto} · ${r.estado}` : "Lámina guardada", 2500);
@@ -1220,7 +1258,7 @@ function guardarHistorial() {
   localStorage.historial = JSON.stringify(st.historial);
   $("nCapt").textContent = st.historial.length;
   $("tabla").innerHTML = st.historial.slice().reverse().map(h => `<tr class="${st.laminas.has(h.fecha) ? "ver" : ""}" data-fecha="${h.fecha}">
-    <td>${horaDe(h)}</td><td>${h.producto}</td>
+    <td>${horaDe(h)}</td><td>${h.producto}${h.partida ? " (partida)" : ""}</td>
     <td>${fmt(h.area_cm2, 1)}</td><td>${fmt(h.volumen_cm3, 0)}</td>
     <td><span class="pill" style="background:${COLOR_ESTADO[h.estado] || ""}">${h.estado}</span></td></tr>`).join("")
     || `<tr><td colspan="5" class="vacia">Las láminas aparecerán aquí al capturar.</td></tr>`;
@@ -1229,7 +1267,8 @@ function guardarHistorial() {
 function descargarCsv() {
   if (!st.historial.length) { aviso("No hay capturas."); return; }
   const cols = ["fecha", "producto", "automatico", "largo_cm", "diametro_cm", "area_cm2", "volumen_cm3",
-                "area_dano_cm2", "dano_pct", "madurez_pct", "calibre", "estado", "estado_calculo", "red_veredicto", "red_podrido_pct"];
+                "area_dano_cm2", "dano_pct", "madurez_pct", "calibre", "estado", "estado_calculo", "red_veredicto", "red_podrido_pct",
+                "partida", "por_dentro"];
   const filas = [cols.join(";"), ...st.historial.map(h => cols.map(k => k === "fecha" ? textoFecha(h) : h[k] ?? "").join(";"))];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + filas.join("\r\n")], { type: "text/csv" }));
@@ -1242,6 +1281,8 @@ $("btnCamara2").onclick = iniciarCamara;
 $("btnGirar").onclick = () => { st.facing = st.facing === "environment" ? "user" : "environment"; iniciarCamara(); };
 $("archivo").onchange = e => { if (e.target.files[0]) cargarFoto(e.target.files[0]); e.target.value = ""; };
 $("producto").onchange = e => elegirProducto(+e.target.value);
+$("vista").value = st.vista;
+$("vista").onchange = e => { st.vista = localStorage.vista = e.target.value; reiniciarPresencia(); analizarUnaVez(); };
 $("btnCapturar").onclick = () => capturar(false);
 $("btnCalibrar").onclick = calibrar;
 $("btnFondo").onclick = alternarFondo;

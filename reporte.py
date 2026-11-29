@@ -12,6 +12,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 
 import calculo
+import corte
 import frescura
 import vision
 from productos import PRODUCTOS
@@ -158,6 +159,7 @@ def generar(imagen_bgr, r, ruta, n_rect=16):
     s = 1.0 / r["px_por_cm"]
     curvo = r.get("metodo_volumen") == "curvo"
     lamina = r.get("metodo_volumen") == "lamina"          # hoja (espinaca): V = área × grosor
+    mitad = r.get("metodo_volumen") == "mitad"            # fruta partida: la mitad del sólido
     e = r.get("lamina_cm", 0.0)
 
     fig = plt.figure(figsize=(17, 17))
@@ -171,7 +173,7 @@ def generar(imagen_bgr, r, ruta, n_rect=16):
         imagen_bgr = imagen_bgr[y0:y1, x0:x1]
     ax.imshow(cv2.cvtColor(imagen_bgr, cv2.COLOR_BGR2RGB))
     modo = " (reconocido automáticamente)" if r.get("automatico") else ""
-    ax.set_title(f"Captura: {r['producto']}{modo}", fontsize=12)
+    ax.set_title(f"Captura: {r['producto']}{' (partida)' if r.get('corte') else ''}{modo}", fontsize=12)
     ax.axis("off")
 
     # 2. Área entre curvas con rectángulos de Riemann
@@ -224,9 +226,14 @@ def generar(imagen_bgr, r, ruta, n_rect=16):
     else:
         X = np.tile(x[::paso], (40, 1))
         R = np.tile(rad[::paso], (40, 1))
-        ax.plot_surface(X, R * np.cos(T), R * np.sin(T), cmap="YlOrRd", alpha=0.85, linewidth=0)
-        ax.set_title(r"Sólido de revolución  $V=\pi\int_a^b r(x)^2\,dx$" +
-                     f"\nV = {r['volumen_cm3']:.1f} cm³", fontsize=11)
+        Tm = T / 2 if mitad else T                       # la mitad: media vuelta (de 0 a π)
+        ax.plot_surface(X, R * np.cos(Tm), R * np.sin(Tm), cmap="YlOrRd", alpha=0.85, linewidth=0)
+        if mitad:
+            ax.set_title(r"La mitad del sólido  $V=\frac{1}{2}\,\pi\int_a^b r(x)^2\,dx$" +
+                         f"\nV = {r['volumen_cm3']:.1f} cm³  (entera: {r['volumen_entera_cm3']:.1f} cm³)", fontsize=11)
+        else:
+            ax.set_title(r"Sólido de revolución  $V=\pi\int_a^b r(x)^2\,dx$" +
+                         f"\nV = {r['volumen_cm3']:.1f} cm³", fontsize=11)
         lim = max(L / 2, rad.max())
     ax.set_xlabel("x (cm)")
     ax.set_ylim(-lim, lim)
@@ -307,10 +314,10 @@ def generar(imagen_bgr, r, ruta, n_rect=16):
         ("Producto", r["producto"]),
         ("Largo (sobre el arco)" if curvo else "Largo (eje mayor)", f"{r['largo_cm']:.2f} cm"),
         ("Grosor máximo" if curvo else "Ancho máximo" if lamina else "Diámetro máximo", f"{r['diametro_cm']:.2f} cm"),
-        ("Área de la silueta", f"{r['area_cm2']:.2f} cm²"),
-        ("Volumen (lámina)" if lamina else "Volumen (eje curvo)" if curvo else "Volumen (discos)",
-         f"{r['volumen_cm3']:.1f} cm³"),
-        ("Área dañada", f"{r['area_dano_cm2']:.2f} cm²  ({r['dano_pct']:.1f} %)"),
+        ("Área del corte" if mitad else "Área de la silueta", f"{r['area_cm2']:.2f} cm²"),
+        ("Volumen (la mitad)" if mitad else "Volumen (lámina)" if lamina else "Volumen (eje curvo)" if curvo
+         else "Volumen (discos)", f"{r['volumen_cm3']:.1f} cm³"),
+        ("Daño por dentro" if mitad else "Área dañada", f"{r['area_dano_cm2']:.2f} cm²  ({r['dano_pct']:.1f} %)"),
         ("Madurez (color)", mad),
         ("Calibre", r["calibre"]),
         ("Escala", f"{r['px_por_cm']:.1f} px/cm"),
@@ -318,6 +325,9 @@ def generar(imagen_bgr, r, ruta, n_rect=16):
     red = r.get("frescura")
     if red:   # la red neuronal decide el estado junto con el daño (ver frescura.py)
         filas.append(("Red neuronal", frescura.texto(red)))
+    if r.get("corte"):   # fruta partida: la red y el daño por dentro; el centroide del corte (ver corte.py)
+        filas.insert(1, ("Centroide x̄ / L", f"{r['corte']['forma']['centroide']:.2f} desde el extremo angosto"))
+        filas.append(("Red (por dentro)", corte.texto(r).replace("Por dentro: ", "")))
     if r.get("estado_calculo") and r["estado_calculo"] != r["estado"]:
         filas.append(("Solo con el daño", r["estado_calculo"]))
     paso = 0.075 if len(filas) <= 10 else 0.065
@@ -325,7 +335,9 @@ def generar(imagen_bgr, r, ruta, n_rect=16):
         y = 0.95 - i * paso
         ax.text(0.0, y, k, fontsize=12, color="#444", transform=ax.transAxes)
         color = ({"Fresco": "#1e8449", "Dudoso": "#b9770e", "Podrido": "#c0392b"}.get(red["veredicto"])
-                 if k == "Red neuronal" else "#777" if k == "Solo con el daño" else "black")
+                 if k == "Red neuronal" else "#777" if k == "Solo con el daño" else
+                 ("#c0392b" if v.startswith("mala") else "#b9770e" if v.startswith("dudosa") else "#1e8449")
+                 if k == "Red (por dentro)" else "black")
         ax.text(0.55, y, v, fontsize=12, weight="bold", color=color, transform=ax.transAxes)
     colores_tabla(ax, r)
     ax.text(0.5, 0.04, r["estado"], fontsize=26, weight="bold", ha="center", color="white",

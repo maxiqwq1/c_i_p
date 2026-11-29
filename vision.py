@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 import calculo
+import corte
 import frescura
 from productos import PRODUCTOS
 
@@ -129,14 +130,34 @@ def segmentar(frame, fondo=None, sensibilidad=50):
         d8 = np.clip(dist * 2, 0, 255).astype(np.uint8)
         otsu, _ = cv2.threshold(d8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         umbral = float(np.clip(otsu / 2, umbral_min, 2.5 * umbral_min))
-    mascara = (dist > umbral).astype(np.uint8) * 255
+    cruda = (dist > umbral).astype(np.uint8) * 255
 
-    lado = min(mascara.shape)
+    lado = min(cruda.shape)
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, lado // 100) | 1,) * 2)
-    mascara = cv2.morphologyEx(mascara, cv2.MORPH_CLOSE, k, iterations=2)
+    mascara = cv2.morphologyEx(cruda, cv2.MORPH_CLOSE, k, iterations=2)
     mascara = cv2.morphologyEx(mascara, cv2.MORPH_OPEN, k)
 
     c = _elegir_objeto(mascara)
+    # FRUTA PARTIDA sobre un fondo claro: la carne blanca se confunde con el fondo y solo se ve el borde de
+    # piel (tan delgado que puede quedar punteado) y el corazón. Entonces no se encuentra nada, o solo el
+    # corazón. Segundo candidato: se engruesa la máscara (dilatación) para unir los trazos del borde, se
+    # rellena el anillo y se adelgaza otra vez (erosión): así sale la cara del corte completa.
+    anillo_c = None
+    for division in (30, 20, 14):                # trazos más separados: se engruesa más (se queda el mayor)
+        kg = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(5, lado // division) | 1,) * 2)
+        llena = np.zeros_like(cruda)
+        cs, _ = cv2.findContours(cv2.dilate(cruda, kg), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        cv2.drawContours(llena, cs, -1, 255, thickness=-1)
+        cand = _elegir_objeto(cv2.morphologyEx(cv2.erode(llena, kg), cv2.MORPH_OPEN, k))
+        if cand is not None and (anillo_c is None or cv2.contourArea(cand) > cv2.contourArea(anillo_c)):
+            anillo_c = cand
+    if c is None:
+        c = anillo_c
+    elif anillo_c is not None and cv2.contourArea(anillo_c) > 2.0 * cv2.contourArea(c):
+        # lo encontrado era solo una parte (el corazón) de una región mucho más grande que lo encierra
+        m = cv2.moments(c)
+        if m["m00"] > 0 and cv2.pointPolygonTest(anillo_c, (m["m10"] / m["m00"], m["m01"] / m["m00"]), False) >= 0:
+            c = anillo_c
     if c is None:
         return None, None
     rellena = np.zeros_like(mascara)
@@ -276,7 +297,7 @@ def detectar_danos(frame, mascara, producto, p_podrido=None):
     Daño = píxeles del interior que son
       1) manchas mucho más oscuras que la luz que les LLEGA (ver iluminacion): así la sombra
          del lado no iluminado no se cuenta como daño, pero una mancha oscura sí, esté donde esté;
-      2) o, en manzana, banano y naranja, piel con COLOR DE PODRIDO (café claro, moho blanco o
+      2) o, en manzana, banano, naranja y limón, piel con COLOR DE PODRIDO (café claro, moho blanco o
          verde...), aprendido de fotos reales (frescura.piel_podrida): esa podredumbre no es oscura.
          p_podrido (lo que vio la red neuronal) decide qué tan dudoso puede ser ese color.
     Devuelve (daño, interior, hsv, la parte del daño con color de podrido).
@@ -604,12 +625,13 @@ def clasificar(producto, dano_pct, madurez_pct, diametro_cm, largo_cm=0.0):
 
 
 # ---------------------------------------------------------------- proceso completo
-def analizar(frame, producto, px_por_cm, fondo=None, sensibilidad=50, calibrado=False, ejemplos=None):
+def analizar(frame, producto, px_por_cm, fondo=None, sensibilidad=50, calibrado=False, ejemplos=None, vista=None):
     """
     Proceso completo sobre un cuadro de la cámara.
     producto:  una ficha de PRODUCTOS, o None para reconocerlo automáticamente.
     calibrado: True si px_por_cm viene de una calibración real (entonces el tamaño ayuda a reconocer).
     ejemplos:  [{"producto": índice, "rasgos": {...}}] enseñados por el usuario (opcional).
+    vista:     None = automática (la red de la fruta partida decide si está partida), "entera" o "partida".
     """
     mascara, contorno = segmentar(frame, fondo, sensibilidad)
     if mascara is None:
@@ -625,9 +647,33 @@ def analizar(frame, producto, px_por_cm, fondo=None, sensibilidad=50, calibrado=
     i_rec, info = reconocer(rasgos, ejemplos)
     rasgos.pop("_hist180")
     rasgos.pop("_hist180_suave")
+    # ¿FRUTA PARTIDA? La red de la fruta partida mira la cara del corte (corte.py). Si la ve partida, ella
+    # decide qué fruta es (la piel casi no se ve: las reglas de color no sirven); manzana o pera, también con
+    # el centroide del corte. El producto es el mismo de productos.py y se analiza la cara del corte.
+    vista_corte = corte.evaluar(color, contorno) if vista != "entera" else None
+    partida = vista == "partida" or (vista is None and vista_corte is not None
+                                     and vista_corte["partida"] >= corte.P_PARTIDA)
     automatico = producto is None
+    if partida and vista_corte is not None:
+        # como el reconocimiento normal, se calcula siempre: la página vota con reconocido_id
+        nombre, probs, forma = corte.decidir_fruta(vista_corte, med, color, mascara)
+        # mango y banano partidos tuvieron pocas fotos al entrenar: si la red no está segura de la fruta,
+        # ayuda el reconocimiento de siempre (color y forma: la carne naranja del mango, el banano largo y curvo)
+        por_reglas = PRODUCTOS[i_rec].nombre
+        if max(probs.values()) < 0.5 and por_reglas in ("Mango", "Banano"):
+            nombre = por_reglas
+        i_rec = _indice(nombre)
+        nombres = {k: ("Manzana" if k == "manzana" else corte.PRODUCTO[k]) for k in probs}
+        nombres["manzana"] = nombre if nombre.startswith("Manzana") else "Manzana"
+        cand = sorted(((nombres[k], v) for k, v in probs.items()), key=lambda c: -c[1])
+        info = {"metodo": "corte", "candidatos": [(n, round(v, 2)) for n, v in cand[:3]],
+                "partida": vista_corte["partida"], **forma,
+                **({"motivo": "fruta partida que no es de la lista"} if nombre == "Genérico" else {})}
     if automatico:
         producto = PRODUCTOS[i_rec]
+    if partida:
+        return _analizar_partida(med, producto, color, mascara, contorno, vista_corte, info, i_rec, automatico,
+                                 rasgos, Minv, desp, angulo, px_por_cm)
 
     if producto.lamina_cm > 0:
         # Hoja (espinaca): no es un sólido de revolución. Es una lámina delgada de grosor e:
@@ -642,7 +688,7 @@ def analizar(frame, producto, px_por_cm, fondo=None, sensibilidad=50, calibrado=
                     "diametro_cm": med["grosor_cm"], "convergencia": med["convergencia_curvo"],
                     "metodo_volumen": "curvo"})
 
-    # la red neuronal (manzana, banano y naranja): decide el estado junto con el daño (ver frescura.py)
+    # la red neuronal (manzana, banano, naranja, limón y mango): decide el estado junto con el daño (ver frescura.py)
     # y, si ve la fruta podrida, el área dañada también cuenta los colores dudosos de podrido
     red = frescura.evaluar(color, contorno, producto.nombre)
     dano, interior, hsv, dano_color = detectar_danos(color, mascara, producto, red["podrido"] if red else None)
@@ -666,6 +712,52 @@ def analizar(frame, producto, px_por_cm, fondo=None, sensibilidad=50, calibrado=
         "producto_id": PRODUCTOS.index(producto), "automatico": automatico,
         "reconocido_id": i_rec, "reconocimiento": info, "rasgos": rasgos,
         "colores": colores_dominantes(color, mascara),
-        "frescura": red,
+        "frescura": red, "corte": None,
+    })
+    return med
+
+
+def _indice(nombre):
+    return next(i for i, p in enumerate(PRODUCTOS) if p.nombre == nombre)
+
+
+def _analizar_partida(med, producto, color, mascara, contorno, vista_corte, info, i_rec, automatico,
+                      rasgos, Minv, desp, angulo, px_por_cm):
+    """
+    Fruta partida a la mitad (ver corte.py). Mismo producto y mismos estados que la fruta entera; cambia lo medido:
+      - el área es la de la CARA DEL CORTE: A = ∫(f − g)dx (una sección transversal de la fruta);
+      - el volumen es el de la MITAD: la mitad del sólido de revolución, V = ½·π∫r²dx
+        (banano: ½·π∫r⊥²ds, sobre el eje curvo);
+      - el daño es la carne café u oscura POR DENTRO (sin las semillas), A_daño ≈ Σ ΔA;
+      - el estado lo deciden la red de la fruta partida y ese daño, como en frescura.decidir.
+    """
+    forma = {"centroide": round(corte.centroide(med), 3), "cuello": round(corte.cuello(med), 3)}
+    if producto.eje_curvo:
+        med.update({"volumen_cm3": med["volumen_curvo_cm3"], "largo_cm": med["largo_arco_cm"],
+                    "diametro_cm": med["grosor_cm"], "convergencia": med["convergencia_curvo"]})
+    entera = med["volumen_cm3"]
+    med.update({"volumen_cm3": entera / 2, "volumen_entera_cm3": entera, "metodo_volumen": "mitad",
+                "convergencia": [(n, a, v / 2) for n, a, v in med["convergencia"]]})
+    dano, carne, carne_info = corte.dano_interior(color, mascara)
+    px_producto = cv2.countNonZero(mascara)
+    px_dano = cv2.countNonZero(dano)
+    dano_pct = 100.0 * px_dano / px_producto
+    _, calibre = clasificar(producto, dano_pct, None, med["diametro_cm"], med["largo_cm"])
+    fruta = corte.fruta_de_producto(producto.nombre)
+    estado_calculo = corte.estado_por_dano(fruta, dano_pct)
+    estado, motivo = corte.decidir(estado_calculo, vista_corte, dano_pct, fruta)
+    med.update({
+        "mascara": mascara, "contorno": contorno, "dano": dano,
+        "Minv": Minv, "desplazamiento": desp, "angulo": angulo,
+        "area_dano_cm2": px_dano / px_por_cm ** 2,     # suma doble de Riemann: cada píxel = (1/k)² cm²
+        "dano_pct": dano_pct, "dano_color_pct": None, "madurez_pct": None,
+        "estado": estado, "estado_calculo": estado_calculo, "motivo": motivo,
+        "calibre": calibre, "producto": producto.nombre,
+        "producto_id": PRODUCTOS.index(producto), "automatico": automatico,
+        "reconocido_id": i_rec, "reconocimiento": info, "rasgos": rasgos,
+        "colores": colores_dominantes(color, mascara),
+        "frescura": None,
+        "corte": {"red": vista_corte, "fruta": fruta, "forma": forma,
+                  "pardeamiento": carne_info["pardeamiento"]},
     })
     return med
